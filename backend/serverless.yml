@@ -1,0 +1,282 @@
+service: family-finance-dashboard
+
+frameworkVersion: "3"
+
+useDotenv: true
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: us-east-1
+  stage: ${opt:stage, 'dev'}
+  memorySize: 256
+  timeout: 29
+  environment:
+    MONGODB_URI: ${env:MONGODB_URI}
+    ANTHROPIC_API_KEY: ${env:ANTHROPIC_API_KEY}
+    NODE_ENV: ${self:provider.stage}
+  httpApi:
+    cors:
+      allowedOrigins:
+        - "*"
+      allowedMethods:
+        - GET
+        - POST
+        - PUT
+        - DELETE
+        - OPTIONS
+      allowedHeaders:
+        - Content-Type
+        - Authorization
+
+plugins:
+  - serverless-esbuild
+  - serverless-offline
+
+custom:
+  esbuild:
+    bundle: true
+    minify: false
+    sourcemap: true
+    target: node20
+    platform: node
+    concurrency: 10
+  serverless-offline:
+    httpPort: 4000
+    lambdaPort: 4001
+    noPrependStageInUrl: true
+
+functions:
+  # ─── Dashboard ───────────────────────────────────────────────────────────
+  getDashboardSummary:
+    handler: src/handlers/dashboard.getSummary
+    events:
+      - httpApi:
+          path: /dashboard/summary
+          method: GET
+
+  # ─── Expenses ────────────────────────────────────────────────────────────
+  getExpenses:
+    handler: src/handlers/expenses.getAll
+    events:
+      - httpApi:
+          path: /expenses
+          method: GET
+
+  createExpense:
+    handler: src/handlers/expenses.create
+    events:
+      - httpApi:
+          path: /expenses
+          method: POST
+
+  updateExpense:
+    handler: src/handlers/expenses.update
+    events:
+      - httpApi:
+          path: /expenses/{id}
+          method: PUT
+
+  deleteExpense:
+    handler: src/handlers/expenses.remove
+    events:
+      - httpApi:
+          path: /expenses/{id}
+          method: DELETE
+
+  getExpenseMonthlyTotals:
+    handler: src/handlers/expenses.monthlyTotals
+    events:
+      - httpApi:
+          path: /expenses/monthly-totals
+          method: GET
+
+  # ─── Income ──────────────────────────────────────────────────────────────
+  getIncome:
+    handler: src/handlers/income.getAll
+    events:
+      - httpApi:
+          path: /income
+          method: GET
+
+  createIncome:
+    handler: src/handlers/income.create
+    events:
+      - httpApi:
+          path: /income
+          method: POST
+
+  updateIncome:
+    handler: src/handlers/income.update
+    events:
+      - httpApi:
+          path: /income/{id}
+          method: PUT
+
+  deleteIncome:
+    handler: src/handlers/income.remove
+    events:
+      - httpApi:
+          path: /income/{id}
+          method: DELETE
+
+  # ─── Investments ─────────────────────────────────────────────────────────
+  getInvestments:
+    handler: src/handlers/investments.getAll
+    events:
+      - httpApi:
+          path: /investments
+          method: GET
+
+  createInvestmentSnapshot:
+    handler: src/handlers/investments.createSnapshot
+    events:
+      - httpApi:
+          path: /investments
+          method: POST
+
+  updateInvestmentSnapshot:
+    handler: src/handlers/investments.updateSnapshot
+    events:
+      - httpApi:
+          path: /investments/{id}
+          method: PUT
+
+  deleteInvestmentSnapshot:
+    handler: src/handlers/investments.removeSnapshot
+    events:
+      - httpApi:
+          path: /investments/{id}
+          method: DELETE
+
+  getInvestmentSummary:
+    handler: src/handlers/investments.getSummary
+    events:
+      - httpApi:
+          path: /investments/summary
+          method: GET
+
+  # ─── Goals ───────────────────────────────────────────────────────────────
+  getGoals:
+    handler: src/handlers/goals.getAll
+    events:
+      - httpApi:
+          path: /goals
+          method: GET
+
+  createGoal:
+    handler: src/handlers/goals.create
+    events:
+      - httpApi:
+          path: /goals
+          method: POST
+
+  updateGoal:
+    handler: src/handlers/goals.update
+    events:
+      - httpApi:
+          path: /goals/{id}
+          method: PUT
+
+  deleteGoal:
+    handler: src/handlers/goals.remove
+    events:
+      - httpApi:
+          path: /goals/{id}
+          method: DELETE
+
+  # ─── Budgets ─────────────────────────────────────────────────────────────
+  getBudgets:
+    handler: src/handlers/budgets.getAll
+    events:
+      - httpApi:
+          path: /budgets
+          method: GET
+
+  upsertBudget:
+    handler: src/handlers/budgets.upsert
+    events:
+      - httpApi:
+          path: /budgets
+          method: POST
+
+  deleteBudget:
+    handler: src/handlers/budgets.remove
+    events:
+      - httpApi:
+          path: /budgets/{id}
+          method: DELETE
+
+  getBudgetStatus:
+    handler: src/handlers/budgets.getStatus
+    events:
+      - httpApi:
+          path: /budgets/status
+          method: GET
+
+  getMonthlyBudget:
+    handler: src/handlers/budgets.getMonthly
+    events:
+      - httpApi:
+          path: /budgets/monthly
+          method: GET
+
+  setMonthlyBudget:
+    handler: src/handlers/budgets.setMonthly
+    events:
+      - httpApi:
+          path: /budgets/monthly
+          method: PUT
+
+  # ─── Categories ──────────────────────────────────────────────────────────
+  getCategories:
+    handler: src/handlers/categories.getAll
+    events:
+      - httpApi:
+          path: /categories
+          method: GET
+
+  createCategory:
+    handler: src/handlers/categories.create
+    events:
+      - httpApi:
+          path: /categories
+          method: POST
+
+  updateCategory:
+    handler: src/handlers/categories.update
+    events:
+      - httpApi:
+          path: /categories/{id}
+          method: PUT
+
+  deleteCategory:
+    handler: src/handlers/categories.remove
+    events:
+      - httpApi:
+          path: /categories/{id}
+          method: DELETE
+
+  # ─── AI Insights ─────────────────────────────────────────────────────────
+  generateAIInsight:
+    handler: src/handlers/ai.generate
+    timeout: 60
+    memorySize: 512
+    events:
+      - httpApi:
+          path: /ai/insights
+          method: POST
+
+  getAIInsightHistory:
+    handler: src/handlers/ai.getHistory
+    events:
+      - httpApi:
+          path: /ai/insights
+          method: GET
+
+  getAIInsightByMonth:
+    handler: src/handlers/ai.getByMonth
+    events:
+      - httpApi:
+          path: /ai/insights/{month}
+          method: GET

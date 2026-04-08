@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.local
+dist/
+.serverless/
+*.js.map
+coverage/
+scripts/data/*.xlsx
+.DS_Store

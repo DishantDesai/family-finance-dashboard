@@ -1,0 +1,20 @@
+export const COLORS = {
+  primary: "#0f172a",
+  accent: "#4f46e5",
+  success: "#059669",
+  warning: "#f59e0b",
+  danger: "#e11d48",
+  bg: "#f8fafc",
+  chartPalette: [
+    "#4f46e5",
+    "#059669",
+    "#f59e0b",
+    "#e11d48",
+    "#0891b2",
+    "#7c3aed",
+    "#db2777",
+    "#ea580c",
+    "#16a34a",
+    "#ca8a04",
+  ],
+} as const;

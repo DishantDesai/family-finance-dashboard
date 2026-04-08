@@ -1,0 +1,23 @@
+{
+  "name": "family-finance-backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "serverless offline",
+    "deploy": "serverless deploy --stage prod",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.40.0",
+    "mongoose": "^8.9.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.161",
+    "@types/node": "^22.0.0",
+    "serverless": "^3.38.0",
+    "serverless-dotenv-plugin": "^6.0.0",
+    "serverless-esbuild": "^1.52.0",
+    "serverless-offline": "^13.3.0",
+    "typescript": "^5.7.0"
+  }
+}
