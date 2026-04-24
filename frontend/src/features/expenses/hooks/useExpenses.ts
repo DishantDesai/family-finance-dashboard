@@ -13,7 +13,6 @@ export function useExpenses(month?: string, owner?: Owner | "all", categoryId?: 
   return useQuery({
     queryKey: QUERY_KEYS.expenses(month, owner, categoryId ?? undefined),
     queryFn: () => getExpenses(month, owner, categoryId),
-    enabled: Boolean(month),
   });
 }
 

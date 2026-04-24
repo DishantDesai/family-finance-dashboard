@@ -1,14 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/lib/constants/queryKeys";
 import type { Owner, IncomeType } from "@/lib/constants/enums";
-import { getIncome, createIncome, updateIncome, deleteIncome } from "../api/income.api";
+import { getIncome, createIncome, updateIncome, deleteIncome, getIncomeSources } from "../api/income.api";
 import type { CreateIncomeDto } from "../types/income.types";
 
 export function useIncome(month?: string, owner?: Owner | "all", type?: IncomeType | "all") {
   return useQuery({
     queryKey: QUERY_KEYS.income(month, owner, type),
     queryFn: () => getIncome(month, owner, type),
-    enabled: Boolean(month),
+  });
+}
+
+export function useIncomeSources() {
+  return useQuery({
+    queryKey: QUERY_KEYS.incomeSources(),
+    queryFn: getIncomeSources,
+    staleTime: 1000 * 60 * 5,
   });
 }
 
@@ -20,15 +27,19 @@ export function useIncomeMutation() {
     queryClient.invalidateQueries({ queryKey: ["dashboard"] });
   };
 
+  const invalidateSources = () => {
+    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.incomeSources() });
+  };
+
   const createMutation = useMutation({
     mutationFn: (dto: CreateIncomeDto) => createIncome(dto),
-    onSuccess: invalidate,
+    onSuccess: () => { invalidate(); invalidateSources(); },
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, dto }: { id: string; dto: Partial<CreateIncomeDto> }) =>
       updateIncome(id, dto),
-    onSuccess: invalidate,
+    onSuccess: () => { invalidate(); invalidateSources(); },
   });
 
   const deleteMutation = useMutation({

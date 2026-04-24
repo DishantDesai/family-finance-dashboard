@@ -2,6 +2,8 @@ import { APIGatewayProxyEventV2 } from "aws-lambda";
 import { dbConnect } from "../utils/dbConnect";
 import { success, error, parseBody } from "../utils/response";
 import { Expense } from "../models/Expense";
+import "../models/Category";       // Register Category schema for .populate()
+import "../models/PaymentAccount"; // Register PaymentAccount schema for .populate()
 
 export async function getAll(event: APIGatewayProxyEventV2) {
   try {
@@ -13,6 +15,7 @@ export async function getAll(event: APIGatewayProxyEventV2) {
     if (categoryId) filter.categoryId = categoryId;
     const expenses = await Expense.find(filter)
       .populate("categoryId", "name emoji color")
+      .populate("accountId", "name type emoji color lastFour")
       .sort({ date: -1 })
       .lean();
     return success(expenses);
@@ -28,12 +31,16 @@ export async function create(event: APIGatewayProxyEventV2) {
       amount: number;
       owner: string;
       categoryId: string;
+      subcategory?: string;
       date: string;
       notes?: string;
       month: string;
+      isRecurring?: boolean;
+      recurringDay?: number;
     }>(event);
     const expense = await Expense.create(body);
-    const populated = await expense.populate("categoryId", "name emoji color");
+    await expense.populate("categoryId", "name emoji color");
+    const populated = await expense.populate("accountId", "name type emoji color lastFour");
     return success(populated.toObject(), 201);
   } catch (err) {
     return error(err instanceof Error ? err.message : "Failed to create expense");
@@ -48,12 +55,17 @@ export async function update(event: APIGatewayProxyEventV2) {
       amount: number;
       owner: string;
       categoryId: string;
+      subcategory: string;
       date: string;
       notes: string;
       month: string;
+      isRecurring: boolean;
+      recurringDay: number;
+      accountId: string | null;
     }>>(event);
     const expense = await Expense.findByIdAndUpdate(id, body, { new: true })
       .populate("categoryId", "name emoji color")
+      .populate("accountId", "name type emoji color lastFour")
       .lean();
     if (!expense) return error("Expense not found", 404);
     return success(expense);

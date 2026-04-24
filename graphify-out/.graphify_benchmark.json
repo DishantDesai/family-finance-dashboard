@@ -1,0 +1,25 @@
+{
+  "corpus_tokens": 43182,
+  "corpus_words": 32387,
+  "nodes": 331,
+  "edges": 372,
+  "avg_query_tokens": 1065,
+  "reduction_ratio": 40.5,
+  "per_question": [
+    {
+      "question": "How does the expense tracking flow work from UI to database?",
+      "query_tokens": 715,
+      "reduction": 60.4
+    },
+    {
+      "question": "What connects the AI insights feature to the rest of the app?",
+      "query_tokens": 1765,
+      "reduction": 24.5
+    },
+    {
+      "question": "How are budgets enforced when a new expense is created?",
+      "query_tokens": 715,
+      "reduction": 60.4
+    }
+  ]
+}

@@ -91,6 +91,35 @@ functions:
           path: /expenses/monthly-totals
           method: GET
 
+  # ─── Payment Accounts ────────────────────────────────────────────────────
+  getAccounts:
+    handler: src/handlers/accounts.getAll
+    events:
+      - httpApi:
+          path: /accounts
+          method: GET
+
+  createAccount:
+    handler: src/handlers/accounts.create
+    events:
+      - httpApi:
+          path: /accounts
+          method: POST
+
+  updateAccount:
+    handler: src/handlers/accounts.update
+    events:
+      - httpApi:
+          path: /accounts/{id}
+          method: PUT
+
+  deleteAccount:
+    handler: src/handlers/accounts.remove
+    events:
+      - httpApi:
+          path: /accounts/{id}
+          method: DELETE
+
   # ─── Income ──────────────────────────────────────────────────────────────
   getIncome:
     handler: src/handlers/income.getAll
@@ -119,6 +148,13 @@ functions:
       - httpApi:
           path: /income/{id}
           method: DELETE
+
+  getIncomeSources:
+    handler: src/handlers/income.getSources
+    events:
+      - httpApi:
+          path: /income/sources
+          method: GET
 
   # ─── Investments ─────────────────────────────────────────────────────────
   getInvestments:
@@ -255,6 +291,27 @@ functions:
     events:
       - httpApi:
           path: /categories/{id}
+          method: DELETE
+
+  addSubcategory:
+    handler: src/handlers/categories.addSubcategory
+    events:
+      - httpApi:
+          path: /categories/{id}/subcategories
+          method: POST
+
+  updateSubcategory:
+    handler: src/handlers/categories.updateSubcategory
+    events:
+      - httpApi:
+          path: /categories/{id}/subcategories/{subId}
+          method: PUT
+
+  deleteSubcategory:
+    handler: src/handlers/categories.removeSubcategory
+    events:
+      - httpApi:
+          path: /categories/{id}/subcategories/{subId}
           method: DELETE
 
   # ─── AI Insights ─────────────────────────────────────────────────────────

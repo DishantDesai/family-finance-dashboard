@@ -3,6 +3,11 @@ export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      keyframes: {
+        shimmer: {
+          "100%": { transform: "translateX(100%)" },
+        },
+      },
       colors: {
         brand: {
           primary: "#0f172a",
@@ -20,4 +25,3 @@ export default {
   },
   plugins: [],
 };
-

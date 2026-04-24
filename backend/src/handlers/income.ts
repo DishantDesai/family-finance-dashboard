@@ -62,3 +62,13 @@ export async function remove(event: APIGatewayProxyEventV2) {
     return error(err instanceof Error ? err.message : "Failed to delete income");
   }
 }
+
+export async function getSources() {
+  try {
+    await dbConnect();
+    const sources = await Income.distinct("source");
+    return success(sources.filter(Boolean).sort());
+  } catch (err) {
+    return error(err instanceof Error ? err.message : "Failed to fetch income sources");
+  }
+}

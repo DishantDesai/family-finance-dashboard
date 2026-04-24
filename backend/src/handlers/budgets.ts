@@ -4,6 +4,7 @@ import { success, error, parseBody } from "../utils/response";
 import { Budget } from "../models/Budget";
 import { MonthlyBudget } from "../models/MonthlyBudget";
 import { Expense } from "../models/Expense";
+import "../models/Category"; // Register Category schema for .populate()
 
 export async function getAll(event: APIGatewayProxyEventV2) {
   try {

@@ -1,0 +1,533 @@
+{
+  "0": [
+    "ai_generate",
+    "ai_getbymonth",
+    "ai_gethistory",
+    "ai_getprevmonth",
+    "aiprompt_buildinsightprompt",
+    "backend_src_handlers_ai_ts",
+    "backend_src_handlers_budgets_ts",
+    "backend_src_handlers_categories_ts",
+    "backend_src_handlers_dashboard_ts",
+    "backend_src_handlers_expenses_ts",
+    "backend_src_handlers_goals_ts",
+    "backend_src_handlers_income_ts",
+    "backend_src_handlers_investments_ts",
+    "backend_src_utils_aiprompt_ts",
+    "backend_src_utils_dbconnect_ts",
+    "backend_src_utils_response_ts",
+    "budgets_getall",
+    "budgets_getmonthly",
+    "budgets_getstatus",
+    "budgets_remove",
+    "budgets_setmonthly",
+    "budgets_upsert",
+    "categories_create",
+    "categories_getall",
+    "categories_remove",
+    "categories_update",
+    "categorybudgetgrid_handlesave",
+    "dashboard_getprevmonth",
+    "dashboard_getsummary",
+    "dbconnect_dbconnect",
+    "expenses_create",
+    "expenses_getall",
+    "expenses_monthlytotals",
+    "expenses_remove",
+    "expenses_update",
+    "frontend_src_features_budgets_components_organisms_categorybudgetgrid_tsx",
+    "frontend_src_features_budgets_components_organisms_monthlybudgetcard_tsx",
+    "goals_create",
+    "goals_getall",
+    "goals_remove",
+    "goals_update",
+    "income_create",
+    "income_getall",
+    "income_getsources",
+    "income_remove",
+    "income_update",
+    "investments_createsnapshot",
+    "investments_getall",
+    "investments_getsummary",
+    "investments_removesnapshot",
+    "investments_updatesnapshot",
+    "monthlybudgetcard_handlesave",
+    "response_error",
+    "response_parsebody",
+    "response_success"
+  ],
+  "1": [
+    "ai_monthsuntil",
+    "budgetalertbanner_budgetalertbanner",
+    "budgetalertbanner_fetchbudgetstatus",
+    "calculations_budgetstatus",
+    "calculations_budgetutilizationpct",
+    "calculations_categorybudgetstatus",
+    "calculations_progresspct",
+    "calculations_requiredmonthlysavings",
+    "calculations_savingsrate",
+    "currency_formatcad",
+    "currency_formatcadcompact",
+    "currency_parsecurrency",
+    "frontend_src_features_budgets_hooks_usebudgets_ts",
+    "frontend_src_features_dashboard_components_organisms_monthlybudgetcard_tsx",
+    "frontend_src_features_expenses_components_molecules_budgetalertbanner_tsx",
+    "frontend_src_features_goals_components_organisms_goalcard_tsx",
+    "frontend_src_lib_helpers_calculations_ts",
+    "frontend_src_lib_helpers_currency_ts",
+    "goalcard_goalcard",
+    "monthlybudgetcard_monthlybudgetcard",
+    "usebudgets_usebudgetmutation",
+    "usebudgets_usebudgets",
+    "usebudgets_usebudgetstatus",
+    "usebudgets_usemonthlybudget",
+    "usebudgets_usemonthlybudgetmutation"
+  ],
+  "2": [
+    "aiinsights_page_handlegenerate",
+    "dates_currentmonthkey",
+    "dates_formatdate",
+    "dates_getlastnmonths",
+    "dates_getprevmonth",
+    "dates_monthlabel",
+    "dates_monthshortlabel",
+    "dates_monthsuntil",
+    "dates_recentmonths",
+    "dates_tomonthkey",
+    "frontend_src_features_ai_insights_aiinsights_page_tsx",
+    "frontend_src_lib_helpers_dates_ts",
+    "frontend_src_lib_helpers_periods_ts",
+    "frontend_src_shared_molecules_monthpicker_monthpicker_tsx",
+    "monthpicker_monthpicker",
+    "periods_filterbyperiod",
+    "periods_getavailableyears",
+    "periods_getperiodrange",
+    "periods_periodlabel"
+  ],
+  "3": [
+    "dashboard_page_dashboardpage",
+    "expensefilterbar_expensefilterbar",
+    "expensefilterbar_fetchcategories",
+    "frontend_src_features_dashboard_dashboard_page_tsx",
+    "frontend_src_features_dashboard_hooks_usedashboard_ts",
+    "frontend_src_features_expenses_components_organisms_expensefilterbar_tsx",
+    "frontend_src_features_expenses_hooks_useexpensefilters_ts",
+    "frontend_src_features_income_components_organisms_incomefilterbar_tsx",
+    "frontend_src_store_index_ts",
+    "incomefilterbar_incomefilterbar",
+    "index_useappdispatch",
+    "index_useappselector",
+    "usedashboard_usedashboard",
+    "useexpensefilters_useexpensefilters"
+  ],
+  "4": [
+    "expenseform_datetomonth",
+    "expenseform_expenseform",
+    "expenseform_fetchcategories",
+    "frontend_src_features_expenses_components_organisms_expenseform_tsx",
+    "frontend_src_features_expenses_hooks_useexpenses_ts",
+    "useexpenses_useexpenses",
+    "useexpenses_useexpensesmutation"
+  ],
+  "5": [
+    "budgets_api_deletebudget",
+    "budgets_api_getbudgets",
+    "budgets_api_getbudgetstatus",
+    "budgets_api_getmonthlybudget",
+    "budgets_api_setmonthlybudget",
+    "budgets_api_upsertbudget",
+    "frontend_src_features_budgets_api_budgets_api_ts"
+  ],
+  "6": [
+    "expenses_api_createexpense",
+    "expenses_api_deleteexpense",
+    "expenses_api_getexpenses",
+    "expenses_api_getmonthlytotals",
+    "expenses_api_updateexpense",
+    "frontend_src_features_expenses_api_expenses_api_ts"
+  ],
+  "7": [
+    "frontend_src_features_income_components_organisms_incomeform_tsx",
+    "frontend_src_features_income_hooks_useincome_ts",
+    "incomeform_incomeform",
+    "useincome_useincome",
+    "useincome_useincomemutation",
+    "useincome_useincomesources"
+  ],
+  "8": [
+    "frontend_src_features_income_api_income_api_ts",
+    "income_api_createincome",
+    "income_api_deleteincome",
+    "income_api_getincome",
+    "income_api_getincomesources",
+    "income_api_updateincome"
+  ],
+  "9": [
+    "frontend_src_features_investments_components_organisms_snapshotform_tsx",
+    "frontend_src_features_investments_hooks_useinvestments_ts",
+    "snapshotform_snapshotform",
+    "useinvestments_useinvestmentmutation",
+    "useinvestments_useinvestments",
+    "useinvestments_useinvestmentsummary"
+  ],
+  "10": [
+    "frontend_src_features_investments_api_investments_api_ts",
+    "investments_api_createsnapshot",
+    "investments_api_deletesnapshot",
+    "investments_api_getinvestments",
+    "investments_api_getinvestmentsummary",
+    "investments_api_updatesnapshot"
+  ],
+  "11": [
+    "migrate_main",
+    "migrate_monthtodate",
+    "migrate_parsemonthkey",
+    "migrate_safenum",
+    "migrate_tomonthkey",
+    "scripts_migrate_ts"
+  ],
+  "12": [
+    "frontend_src_features_goals_goals_page_tsx",
+    "goals_page_handleaddnew",
+    "goals_page_handlecloseform",
+    "goals_page_handledeleteconfirm",
+    "goals_page_handleedit"
+  ],
+  "13": [
+    "frontend_src_features_goals_components_organisms_goalform_tsx",
+    "frontend_src_features_goals_hooks_usegoals_ts",
+    "goalform_goalform",
+    "usegoals_usegoalmutation",
+    "usegoals_usegoals"
+  ],
+  "14": [
+    "frontend_src_features_goals_api_goals_api_ts",
+    "goals_api_creategoal",
+    "goals_api_deletegoal",
+    "goals_api_getgoals",
+    "goals_api_updategoal"
+  ],
+  "15": [
+    "frontend_src_features_income_income_page_tsx",
+    "income_page_handleaddnew",
+    "income_page_handlecloseform",
+    "income_page_handledeleteconfirm",
+    "income_page_handleedit"
+  ],
+  "16": [
+    "categories_page_handleaddnew",
+    "categories_page_handlecloseform",
+    "categories_page_handledeleteconfirm",
+    "categories_page_handleedit",
+    "frontend_src_features_categories_categories_page_tsx"
+  ],
+  "17": [
+    "categoryform_categoryform",
+    "frontend_src_features_categories_components_organisms_categoryform_tsx",
+    "frontend_src_features_categories_hooks_usecategories_ts",
+    "usecategories_usecategories",
+    "usecategories_usecategorymutation"
+  ],
+  "18": [
+    "categories_api_createcategory",
+    "categories_api_deletecategory",
+    "categories_api_getcategories",
+    "categories_api_updatecategory",
+    "frontend_src_features_categories_api_categories_api_ts"
+  ],
+  "19": [
+    "charttransformers_transformexpensebycategory",
+    "charttransformers_transformgoalsforradial",
+    "charttransformers_transformmonthlyincomeexpense",
+    "charttransformers_transformportfoliohistory",
+    "frontend_src_lib_helpers_charttransformers_ts"
+  ],
+  "20": [
+    "expenses_page_handleaddnew",
+    "expenses_page_handlecloseform",
+    "expenses_page_handledeleteconfirm",
+    "expenses_page_handleedit",
+    "frontend_src_features_expenses_expenses_page_tsx"
+  ],
+  "21": [
+    "frontend_branding",
+    "hero_png",
+    "isometric_design_pattern",
+    "purple_gradient_accent",
+    "wireframe_layer"
+  ],
+  "22": [
+    "frontend_src_features_ai_insights_hooks_useaiinsights_ts",
+    "useaiinsights_useaiinsight",
+    "useaiinsights_useaiinsighthistory",
+    "useaiinsights_usegenerateinsight"
+  ],
+  "23": [
+    "ai_api_generateinsight",
+    "ai_api_getinsightbymonth",
+    "ai_api_getinsighthistory",
+    "frontend_src_features_ai_insights_api_ai_api_ts"
+  ],
+  "24": [
+    "app_app",
+    "frontend_src_app_tsx",
+    "frontend_src_main_tsx"
+  ],
+  "25": [
+    "expensechart_areatooltip",
+    "expensechart_donuttooltip",
+    "frontend_src_features_expenses_components_organisms_expensechart_tsx"
+  ],
+  "26": [
+    "frontend_src_features_income_components_organisms_incomechart_tsx",
+    "incomechart_bartooltip",
+    "incomechart_donuttooltip"
+  ],
+  "27": [
+    "frontend_src_features_dashboard_components_organisms_summarybar_tsx",
+    "summarybar_pctchange",
+    "summarybar_summarybar"
+  ],
+  "28": [
+    "financialhealthscore_computescore",
+    "financialhealthscore_getscorelabel",
+    "frontend_src_features_dashboard_components_organisms_financialhealthscore_tsx"
+  ],
+  "29": [
+    "categorybudgetcard_handlecancel",
+    "categorybudgetcard_handlesave",
+    "frontend_src_features_budgets_components_organisms_categorybudgetcard_tsx"
+  ],
+  "30": [
+    "frontend_src_features_investments_investments_page_tsx",
+    "investments_page_handleaddedit",
+    "investments_page_handlecloseform"
+  ],
+  "31": [
+    "frontend_src_layout_mainlayout_tsx",
+    "mainlayout_mainlayout"
+  ],
+  "32": [
+    "approutes_pageloader",
+    "frontend_src_layout_approutes_tsx"
+  ],
+  "33": [
+    "frontend_src_features_ai_insights_components_organisms_insightcard_tsx",
+    "insightcard_insightcard"
+  ],
+  "34": [
+    "frontend_src_features_goals_components_organisms_goalcardgrid_tsx",
+    "goalcardgrid_goalcardgrid"
+  ],
+  "35": [
+    "frontend_src_features_dashboard_components_molecules_statcard_tsx",
+    "statcard_animatedvalue"
+  ],
+  "36": [
+    "dashboard_api_getdashboardsummary",
+    "frontend_src_features_dashboard_api_dashboard_api_ts"
+  ],
+  "37": [
+    "budgets_page_fetchcategories",
+    "frontend_src_features_budgets_budgets_page_tsx"
+  ],
+  "38": [
+    "accountcardgrid_accountcardgrid",
+    "frontend_src_features_investments_components_organisms_accountcardgrid_tsx"
+  ],
+  "39": [
+    "frontend_src_shared_molecules_ownertoggle_ownertoggle_tsx",
+    "ownertoggle_ownertoggle"
+  ],
+  "40": [
+    "emojipicker_emojipicker",
+    "frontend_src_shared_molecules_emojipicker_emojipicker_tsx"
+  ],
+  "41": [
+    "confirmdialog_confirmdialog",
+    "frontend_src_shared_molecules_confirmdialog_confirmdialog_tsx"
+  ],
+  "42": [
+    "categorybadge_categorybadge",
+    "frontend_src_shared_molecules_categorybadge_categorybadge_tsx"
+  ],
+  "43": [
+    "amountdisplay_amountdisplay",
+    "frontend_src_shared_molecules_amountdisplay_amountdisplay_tsx"
+  ],
+  "44": [
+    "frontend_src_shared_atoms_progress_progress_tsx",
+    "progress_progress"
+  ],
+  "45": [
+    "frontend_src_shared_atoms_skeleton_skeleton_tsx",
+    "skeleton_skeleton"
+  ],
+  "46": [
+    "frontend_src_shared_atoms_spinner_spinner_tsx",
+    "spinner_spinner"
+  ],
+  "47": [
+    "avatar_avatar",
+    "frontend_src_shared_atoms_avatar_avatar_tsx"
+  ],
+  "48": [
+    "badge_badge",
+    "frontend_src_shared_atoms_badge_badge_tsx"
+  ],
+  "49": [
+    "frontend_src_shared_organisms_modal_modal_tsx",
+    "modal_handler"
+  ],
+  "50": [
+    "frontend_src_shared_organisms_quickaddfab_quickaddfab_tsx",
+    "quickaddfab_handleaction"
+  ],
+  "51": [
+    "frontend_tailwind_config_js"
+  ],
+  "52": [
+    "frontend_eslint_config_js"
+  ],
+  "53": [
+    "frontend_vite_config_ts"
+  ],
+  "54": [
+    "frontend_postcss_config_js"
+  ],
+  "55": [
+    "frontend_src_layout_pageheader_tsx"
+  ],
+  "56": [
+    "frontend_src_layout_appsidebar_tsx"
+  ],
+  "57": [
+    "frontend_src_features_ai_insights_types_ai_types_ts"
+  ],
+  "58": [
+    "frontend_src_features_goals_types_goal_types_ts"
+  ],
+  "59": [
+    "frontend_src_features_expenses_types_expense_types_ts"
+  ],
+  "60": [
+    "frontend_src_features_expenses_components_organisms_expensetable_tsx"
+  ],
+  "61": [
+    "frontend_src_features_expenses_components_organisms_expensemonthgroup_tsx"
+  ],
+  "62": [
+    "frontend_src_features_income_types_income_types_ts"
+  ],
+  "63": [
+    "frontend_src_features_income_components_organisms_incometable_tsx"
+  ],
+  "64": [
+    "frontend_src_features_income_components_organisms_incomemonthgroup_tsx"
+  ],
+  "65": [
+    "frontend_src_features_dashboard_types_dashboard_types_ts"
+  ],
+  "66": [
+    "frontend_src_features_dashboard_components_organisms_incomevsexpensechart_tsx"
+  ],
+  "67": [
+    "frontend_src_features_dashboard_components_organisms_expensedonutchart_tsx"
+  ],
+  "68": [
+    "frontend_src_features_dashboard_components_organisms_goalprogresswidget_tsx"
+  ],
+  "69": [
+    "frontend_src_features_dashboard_components_organisms_recenttransactions_tsx"
+  ],
+  "70": [
+    "frontend_src_features_budgets_types_budget_types_ts"
+  ],
+  "71": [
+    "frontend_src_features_categories_types_category_types_ts"
+  ],
+  "72": [
+    "frontend_src_features_categories_components_organisms_categorygrid_tsx"
+  ],
+  "73": [
+    "frontend_src_features_investments_types_investment_types_ts"
+  ],
+  "74": [
+    "frontend_src_features_investments_components_organisms_portfolioareachart_tsx"
+  ],
+  "75": [
+    "frontend_src_features_investments_components_organisms_accountcard_tsx"
+  ],
+  "76": [
+    "frontend_src_shared_molecules_alertbanner_alertbanner_tsx"
+  ],
+  "77": [
+    "frontend_src_shared_molecules_emptystate_emptystate_tsx"
+  ],
+  "78": [
+    "frontend_src_shared_molecules_periodselector_periodselector_tsx"
+  ],
+  "79": [
+    "frontend_src_shared_atoms_input_input_tsx"
+  ],
+  "80": [
+    "frontend_src_shared_atoms_button_button_tsx"
+  ],
+  "81": [
+    "frontend_src_shared_atoms_select_select_tsx"
+  ],
+  "82": [
+    "frontend_src_lib_constants_querykeys_ts"
+  ],
+  "83": [
+    "frontend_src_lib_constants_enums_ts"
+  ],
+  "84": [
+    "frontend_src_lib_api_client_ts"
+  ],
+  "85": [
+    "frontend_src_store_slices_budgetslice_ts"
+  ],
+  "86": [
+    "frontend_src_store_slices_incomeslice_ts"
+  ],
+  "87": [
+    "frontend_src_store_slices_investmentslice_ts"
+  ],
+  "88": [
+    "frontend_src_store_slices_uislice_ts"
+  ],
+  "89": [
+    "frontend_src_store_slices_expenseslice_ts"
+  ],
+  "90": [
+    "frontend_src_store_slices_goalslice_ts"
+  ],
+  "91": [
+    "backend_src_config_constants_ts"
+  ],
+  "92": [
+    "backend_src_models_monthlybudget_ts"
+  ],
+  "93": [
+    "backend_src_models_category_ts"
+  ],
+  "94": [
+    "backend_src_models_goal_ts"
+  ],
+  "95": [
+    "backend_src_models_investment_ts"
+  ],
+  "96": [
+    "backend_src_models_budget_ts"
+  ],
+  "97": [
+    "backend_src_models_aiinsightcache_ts"
+  ],
+  "98": [
+    "backend_src_models_expense_ts"
+  ],
+  "99": [
+    "backend_src_models_income_ts"
+  ]
+}

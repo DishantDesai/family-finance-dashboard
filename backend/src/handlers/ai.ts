@@ -8,6 +8,7 @@ import { Expense } from "../models/Expense";
 import { Investment } from "../models/Investment";
 import { Goal } from "../models/Goal";
 import { MonthlyBudget } from "../models/MonthlyBudget";
+import "../models/Category"; // Register Category schema for .populate()
 import { Budget } from "../models/Budget";
 import { buildInsightPrompt } from "../utils/aiPrompt";
 

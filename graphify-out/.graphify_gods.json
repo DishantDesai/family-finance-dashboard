@@ -1,0 +1,52 @@
+[
+  {
+    "id": "response_success",
+    "label": "success()",
+    "degree": 42
+  },
+  {
+    "id": "response_error",
+    "label": "error()",
+    "degree": 42
+  },
+  {
+    "id": "dbconnect_dbconnect",
+    "label": "dbConnect()",
+    "degree": 34
+  },
+  {
+    "id": "response_parsebody",
+    "label": "parseBody()",
+    "degree": 14
+  },
+  {
+    "id": "ai_generate",
+    "label": "generate()",
+    "degree": 8
+  },
+  {
+    "id": "income_create",
+    "label": "create()",
+    "degree": 6
+  },
+  {
+    "id": "dates_getlastnmonths",
+    "label": "getLastNMonths()",
+    "degree": 5
+  },
+  {
+    "id": "budgets_upsert",
+    "label": "upsert()",
+    "degree": 5
+  },
+  {
+    "id": "budgets_setmonthly",
+    "label": "setMonthly()",
+    "degree": 5
+  },
+  {
+    "id": "dashboard_getsummary",
+    "label": "getSummary()",
+    "degree": 5
+  }
+]

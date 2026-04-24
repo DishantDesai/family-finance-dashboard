@@ -3,9 +3,10 @@ interface CategoryBadgeProps {
   name: string;
   color?: string;
   className?: string;
+  subcategory?: string;
 }
 
-export function CategoryBadge({ emoji, name, color = "#e2e8f0", className = "" }: CategoryBadgeProps) {
+export function CategoryBadge({ emoji, name, color = "#e2e8f0", className = "", subcategory }: CategoryBadgeProps) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${className}`}
@@ -13,6 +14,12 @@ export function CategoryBadge({ emoji, name, color = "#e2e8f0", className = "" }
     >
       <span>{emoji}</span>
       {name}
+      {subcategory && (
+        <>
+          <span style={{ opacity: 0.5 }}>/</span>
+          <span style={{ opacity: 0.85 }}>{subcategory}</span>
+        </>
+      )}
     </span>
   );
 }

@@ -1,0 +1,112 @@
+[
+  {
+    "source": "handleGenerate()",
+    "target": "success()",
+    "source_files": [
+      "frontend/src/features/ai-insights/AIInsights.page.tsx",
+      "backend/src/utils/response.ts"
+    ],
+    "confidence": "INFERRED",
+    "relation": "calls",
+    "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+  },
+  {
+    "source": "handleGenerate()",
+    "target": "error()",
+    "source_files": [
+      "frontend/src/features/ai-insights/AIInsights.page.tsx",
+      "backend/src/utils/response.ts"
+    ],
+    "confidence": "INFERRED",
+    "relation": "calls",
+    "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+  },
+  {
+    "source": "handleDeleteConfirm()",
+    "target": "success()",
+    "source_files": [
+      "frontend/src/features/goals/Goals.page.tsx",
+      "backend/src/utils/response.ts"
+    ],
+    "confidence": "INFERRED",
+    "relation": "calls",
+    "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+  },
+  {
+    "source": "handleDeleteConfirm()",
+    "target": "error()",
+    "source_files": [
+      "frontend/src/features/goals/Goals.page.tsx",
+      "backend/src/utils/response.ts"
+    ],
+    "confidence": "INFERRED",
+    "relation": "calls",
+    "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+  },
+  {
+    "source": "handleDeleteConfirm()",
+    "target": "success()",
+    "source_files": [
+      "frontend/src/features/expenses/Expenses.page.tsx",
+      "backend/src/utils/response.ts"
+    ],
+    "confidence": "INFERRED",
+    "relation": "calls",
+    "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+  },
+  {
+    "source": "handleDeleteConfirm()",
+    "target": "error()",
+    "source_files": [
+      "frontend/src/features/expenses/Expenses.page.tsx",
+      "backend/src/utils/response.ts"
+    ],
+    "confidence": "INFERRED",
+    "relation": "calls",
+    "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+  },
+  {
+    "source": "handleDeleteConfirm()",
+    "target": "success()",
+    "source_files": [
+      "frontend/src/features/income/Income.page.tsx",
+      "backend/src/utils/response.ts"
+    ],
+    "confidence": "INFERRED",
+    "relation": "calls",
+    "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+  },
+  {
+    "source": "handleDeleteConfirm()",
+    "target": "error()",
+    "source_files": [
+      "frontend/src/features/income/Income.page.tsx",
+      "backend/src/utils/response.ts"
+    ],
+    "confidence": "INFERRED",
+    "relation": "calls",
+    "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+  },
+  {
+    "source": "handleSave()",
+    "target": "error()",
+    "source_files": [
+      "frontend/src/features/budgets/components/organisms/CategoryBudgetCard.tsx",
+      "backend/src/utils/response.ts"
+    ],
+    "confidence": "INFERRED",
+    "relation": "calls",
+    "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+  },
+  {
+    "source": "handleSave()",
+    "target": "success()",
+    "source_files": [
+      "frontend/src/features/budgets/components/organisms/CategoryBudgetCard.tsx",
+      "backend/src/utils/response.ts"
+    ],
+    "confidence": "INFERRED",
+    "relation": "calls",
+    "why": "inferred connection - not explicitly stated in source; connects across different repos/directories; bridges separate communities"
+  }
+]

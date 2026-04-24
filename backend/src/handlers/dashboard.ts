@@ -3,6 +3,7 @@ import { dbConnect } from "../utils/dbConnect";
 import { success, error } from "../utils/response";
 import { Income } from "../models/Income";
 import { Expense } from "../models/Expense";
+import "../models/Category"; // Register Category schema for .populate()
 import { Investment } from "../models/Investment";
 import { Goal } from "../models/Goal";
 import { MonthlyBudget } from "../models/MonthlyBudget";

@@ -9,6 +9,7 @@ export const QUERY_KEYS = {
 
   income: (month?: string, owner?: Owner | "all", type?: IncomeType | "all") =>
     ["income", { month, owner, type }] as const,
+  incomeSources: () => ["income", "sources"] as const,
 
   investments: (accountType?: AccountType | "all", fromMonth?: string, toMonth?: string) =>
     ["investments", { accountType, fromMonth, toMonth }] as const,

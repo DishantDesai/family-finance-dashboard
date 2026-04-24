@@ -5,8 +5,11 @@ import {
   createCategory,
   updateCategory,
   deleteCategory,
+  addSubcategory,
+  updateSubcategory,
+  deleteSubcategory,
 } from "../api/categories.api";
-import type { CreateCategoryDto } from "../types/category.types";
+import type { CreateCategoryDto, CreateSubcategoryDto } from "../types/category.types";
 
 export function useCategories() {
   return useQuery({
@@ -38,5 +41,23 @@ export function useCategoryMutation() {
     onSuccess: invalidate,
   });
 
-  return { createMutation, updateMutation, deleteMutation };
+  const addSubMutation = useMutation({
+    mutationFn: ({ categoryId, dto }: { categoryId: string; dto: CreateSubcategoryDto }) =>
+      addSubcategory(categoryId, dto),
+    onSuccess: invalidate,
+  });
+
+  const updateSubMutation = useMutation({
+    mutationFn: ({ categoryId, subId, dto }: { categoryId: string; subId: string; dto: Partial<CreateSubcategoryDto> }) =>
+      updateSubcategory(categoryId, subId, dto),
+    onSuccess: invalidate,
+  });
+
+  const deleteSubMutation = useMutation({
+    mutationFn: ({ categoryId, subId }: { categoryId: string; subId: string }) =>
+      deleteSubcategory(categoryId, subId),
+    onSuccess: invalidate,
+  });
+
+  return { createMutation, updateMutation, deleteMutation, addSubMutation, updateSubMutation, deleteSubMutation };
 }

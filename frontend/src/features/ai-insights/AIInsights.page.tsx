@@ -142,7 +142,6 @@ export function AIInsightsPage() {
             />
           )}
 
-          {/* Regenerate notice when insight already exists */}
           {hasInsight && !isGenerating && (
             <p className="mt-3 text-xs text-slate-400 text-center">
               Insight already generated for this month. Use &ldquo;Regenerate&rdquo; to refresh it with the latest data.

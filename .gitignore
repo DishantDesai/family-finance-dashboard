@@ -7,3 +7,4 @@ dist/
 coverage/
 scripts/data/*.xlsx
 .DS_Store
+graphify-out/cache/

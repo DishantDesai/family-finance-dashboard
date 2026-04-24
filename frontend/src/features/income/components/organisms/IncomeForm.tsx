@@ -6,7 +6,7 @@ import { Select } from "@/shared/atoms/Select/Select";
 import { Button } from "@/shared/atoms/Button/Button";
 import { OWNERS, INCOME_TYPES } from "@/lib/constants/enums";
 import type { Owner, IncomeType } from "@/lib/constants/enums";
-import { useIncomeMutation } from "../../hooks/useIncome";
+import { useIncomeMutation, useIncomeSources } from "../../hooks/useIncome";
 import type { Income, CreateIncomeDto } from "../../types/income.types";
 
 interface IncomeFormProps {
@@ -26,6 +26,7 @@ const defaultForm = {
 
 export function IncomeForm({ open, onClose, income }: IncomeFormProps) {
   const { createMutation, updateMutation } = useIncomeMutation();
+  const { data: sourceSuggestions = [] } = useIncomeSources();
   const isEditing = Boolean(income);
   const [form, setForm] = useState(defaultForm);
 
@@ -119,8 +120,14 @@ export function IncomeForm({ open, onClose, income }: IncomeFormProps) {
           placeholder="e.g. TD Bank Payroll"
           value={form.source}
           onChange={(e) => setForm((f) => ({ ...f, source: e.target.value }))}
+          list="income-sources-list"
           required
         />
+        <datalist id="income-sources-list">
+          {sourceSuggestions.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
 
         <Input
           label="Amount (CAD)"

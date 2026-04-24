@@ -29,3 +29,8 @@ export async function updateIncome(id: string, dto: Partial<CreateIncomeDto>): P
 export async function deleteIncome(id: string): Promise<void> {
   await apiClient.delete(`/income/${id}`);
 }
+
+export async function getIncomeSources(): Promise<string[]> {
+  const res = await apiClient.get<{ data: string[] }>("/income/sources");
+  return res.data.data;
+}
