@@ -1,7 +1,11 @@
 import { APIGatewayProxyEventV2 } from "aws-lambda";
+import { Types } from "mongoose";
 import { dbConnect } from "../utils/dbConnect";
 import { success, error, parseBody } from "../utils/response";
 import { PaymentAccount } from "../models/PaymentAccount";
+import { Expense } from "../models/Expense";
+import { Income } from "../models/Income";
+import "../models/Category"; // Register for populate
 
 export async function getAll(_event: APIGatewayProxyEventV2) {
   try {
@@ -60,5 +64,59 @@ export async function remove(event: APIGatewayProxyEventV2) {
     return success({ deleted: true });
   } catch (err) {
     return error(err instanceof Error ? err.message : "Failed to delete account");
+  }
+}
+
+export async function getSummary(event: APIGatewayProxyEventV2) {
+  try {
+    await dbConnect();
+    const id = event.pathParameters?.id;
+    if (!id) return error("Account ID is required", 400);
+
+    const account = await PaymentAccount.findById(id).lean();
+    if (!account) return error("Account not found", 404);
+
+    const { month } = event.queryStringParameters || {};
+    const matchFilter: Record<string, unknown> = { accountId: new Types.ObjectId(id) };
+    if (month) matchFilter.month = month;
+
+    const [expenseAgg, incomeAgg] = await Promise.all([
+      Expense.aggregate([
+        { $match: matchFilter },
+        {
+          $group: {
+            _id: null,
+            total: { $sum: "$amount" },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      Income.aggregate([
+        { $match: matchFilter },
+        {
+          $group: {
+            _id: null,
+            total: { $sum: "$amount" },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+    ]);
+
+    const totalExpenses = expenseAgg[0]?.total ?? 0;
+    const totalIncome = incomeAgg[0]?.total ?? 0;
+    const expenseCount = expenseAgg[0]?.count ?? 0;
+    const incomeCount = incomeAgg[0]?.count ?? 0;
+
+    return success({
+      account,
+      totalExpenses,
+      totalIncome,
+      remaining: totalIncome - totalExpenses,
+      expenseCount,
+      incomeCount,
+    });
+  } catch (err) {
+    return error(err instanceof Error ? err.message : "Failed to get account summary");
   }
 }

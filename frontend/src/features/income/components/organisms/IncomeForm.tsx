@@ -7,6 +7,7 @@ import { Button } from "@/shared/atoms/Button/Button";
 import { OWNERS, INCOME_TYPES } from "@/lib/constants/enums";
 import type { Owner, IncomeType } from "@/lib/constants/enums";
 import { useIncomeMutation, useIncomeSources } from "../../hooks/useIncome";
+import { useAccounts } from "@/features/expenses/hooks/useAccounts";
 import type { Income, CreateIncomeDto } from "../../types/income.types";
 
 interface IncomeFormProps {
@@ -22,11 +23,13 @@ const defaultForm = {
   source: "",
   date: new Date().toISOString().slice(0, 10),
   notes: "",
+  accountId: null as string | null,
 };
 
 export function IncomeForm({ open, onClose, income }: IncomeFormProps) {
   const { createMutation, updateMutation } = useIncomeMutation();
   const { data: sourceSuggestions = [] } = useIncomeSources();
+  const { data: accounts = [] } = useAccounts();
   const isEditing = Boolean(income);
   const [form, setForm] = useState(defaultForm);
 
@@ -39,6 +42,7 @@ export function IncomeForm({ open, onClose, income }: IncomeFormProps) {
         source: income.source,
         date: income.date.slice(0, 10),
         notes: income.notes ?? "",
+        accountId: income.accountId ?? null,
       });
     } else {
       setForm(defaultForm);
@@ -60,6 +64,7 @@ export function IncomeForm({ open, onClose, income }: IncomeFormProps) {
       date: form.date,
       notes: form.notes,
       month: form.date.slice(0, 7),
+      accountId: form.accountId || null,
     };
 
     try {
@@ -146,6 +151,21 @@ export function IncomeForm({ open, onClose, income }: IncomeFormProps) {
           value={form.date}
           onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
           required
+        />
+
+        <Select
+          label="Account (optional)"
+          options={[
+            { value: "", label: "No account" },
+            ...accounts.map((a) => ({
+              value: a._id,
+              label: `${a.emoji} ${a.name}${a.lastFour ? ` ••${a.lastFour}` : ""}`,
+            })),
+          ]}
+          value={form.accountId ?? ""}
+          onChange={(e) =>
+            setForm((f) => ({ ...f, accountId: e.target.value || null }))
+          }
         />
 
         <Input

@@ -34,3 +34,36 @@ export async function getIncomeSources(): Promise<string[]> {
   const res = await apiClient.get<{ data: string[] }>("/income/sources");
   return res.data.data;
 }
+
+export interface IncomeStatMonth {
+  month: string;
+  total: number;
+  salary: number;
+  bonus: number;
+  dividend: number;
+  other: number;
+}
+
+export interface IncomeStats {
+  monthlyTotals: IncomeStatMonth[];
+  priorYearTotals: Array<{ month: string; total: number }>;
+  grandTotal: number;
+  avgMonthly: number;
+  yoyChange: number | null;
+  earliestMonth: string | null;
+}
+
+export async function getIncomeStats(
+  from?: string,
+  to?: string,
+  owner?: Owner | "all",
+  type?: IncomeType | "all"
+): Promise<IncomeStats> {
+  const params: Record<string, string> = {};
+  if (from) params.from = from;
+  if (to) params.to = to;
+  if (owner && owner !== "all") params.owner = owner;
+  if (type && type !== "all") params.type = type;
+  const res = await apiClient.get<{ data: IncomeStats }>("/income/stats", { params });
+  return res.data.data;
+}

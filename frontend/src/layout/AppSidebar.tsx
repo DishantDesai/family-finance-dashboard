@@ -8,6 +8,7 @@ import {
   Tag,
   DollarSign,
   Sparkles,
+  Landmark,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { to: "/goals", label: "Goals", icon: Target },
   { to: "/budgets", label: "Budgets", icon: Wallet },
   { to: "/categories", label: "Categories", icon: Tag },
+  { to: "/accounts", label: "Accounts", icon: Landmark },
   { to: "/ai-insights", label: "AI Insights", icon: Sparkles },
 ];
 

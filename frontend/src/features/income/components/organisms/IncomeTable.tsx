@@ -1,14 +1,17 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Pencil, Trash2, Copy } from "lucide-react";
 import { Badge } from "@/shared/atoms/Badge/Badge";
 import { Avatar } from "@/shared/atoms/Avatar/Avatar";
 import { AmountDisplay } from "@/shared/molecules/AmountDisplay/AmountDisplay";
 import { Button } from "@/shared/atoms/Button/Button";
 import { EmptyState } from "@/shared/molecules/EmptyState/EmptyState";
-import { formatDate } from "@/lib/helpers/dates";
 import type { Income } from "../../types/income.types";
 import type { IncomeType } from "@/lib/constants/enums";
 
-const typeBadgeVariant: Record<IncomeType, "success" | "warning" | "accent" | "neutral"> = {
+const typeBadgeVariant: Record<
+  IncomeType,
+  "success" | "warning" | "accent" | "neutral"
+> = {
   salary: "success",
   bonus: "accent",
   dividend: "warning",
@@ -26,9 +29,16 @@ interface IncomeTableProps {
   income: Income[];
   onEdit: (income: Income) => void;
   onDelete: (id: string) => void;
+  onCopy: (income: Income, newDate: string) => void;
 }
 
-export function IncomeTable({ income, onEdit, onDelete }: IncomeTableProps) {
+export function IncomeTable({
+  income,
+  onEdit,
+  onDelete,
+  onCopy,
+}: IncomeTableProps) {
+  const [copyingId, setCopyingId] = useState<string | null>(null);
   if (income.length === 0) {
     return (
       <EmptyState
@@ -68,7 +78,7 @@ export function IncomeTable({ income, onEdit, onDelete }: IncomeTableProps) {
           {income.map((item) => (
             <tr key={item._id} className="hover:bg-slate-50 transition-colors">
               <td className="px-4 py-3 text-sm text-slate-700 whitespace-nowrap">
-                {formatDate(item.date)}
+                {item.date.slice(0, 10)}
               </td>
               <td className="px-4 py-3">
                 <Badge variant={typeBadgeVariant[item.type]}>
@@ -85,7 +95,36 @@ export function IncomeTable({ income, onEdit, onDelete }: IncomeTableProps) {
                 <AmountDisplay amount={item.amount} showSign />
               </td>
               <td className="px-4 py-3">
-                <div className="flex justify-end gap-1">
+                <div className="flex justify-end items-center gap-1">
+                  {copyingId === item._id && (
+                    <input
+                      type="date"
+                      autoFocus
+                      defaultValue={item.date.slice(0, 10)}
+                      onChange={(e) => {
+                        if (e.target.value) {
+                          onCopy(item, e.target.value);
+                          setCopyingId(null);
+                        }
+                      }}
+                      onBlur={() => setCopyingId(null)}
+                      className="text-xs rounded-md border border-slate-200 px-2 py-1 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                      aria-label="Pick copy date"
+                    />
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      setCopyingId((cur) =>
+                        cur === item._id ? null : item._id,
+                      )
+                    }
+                    aria-label="Copy income to another date"
+                    className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </Button>
                   <Button
                     variant="ghost"
                     size="sm"

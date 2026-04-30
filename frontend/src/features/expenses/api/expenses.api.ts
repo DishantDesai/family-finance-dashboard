@@ -2,6 +2,31 @@ import { apiClient } from "@/lib/api/client";
 import type { Owner } from "@/lib/constants/enums";
 import type { Expense, CreateExpenseDto } from "../types/expense.types";
 
+export interface ExpenseStatCategory {
+  categoryId: string;
+  name: string;
+  emoji: string;
+  color: string;
+  total: number;
+  excludeFromTotals: boolean;
+}
+
+export interface ExpenseStatMonth {
+  month: string;
+  total: number;
+  excludedTotal: number;
+  categories: ExpenseStatCategory[];
+}
+
+export interface ExpenseStats {
+  monthlyTotals: ExpenseStatMonth[];
+  grandTotal: number;
+  avgMonthly: number;
+  familySupportTotal: number;
+  familySupportAvg: number;
+  earliestMonth: string | null;
+}
+
 export async function getExpenses(
   month?: string,
   owner?: Owner | "all",
@@ -28,6 +53,19 @@ export async function updateExpense(id: string, dto: Partial<CreateExpenseDto>):
 
 export async function deleteExpense(id: string): Promise<void> {
   await apiClient.delete(`/expenses/${id}`);
+}
+
+export async function getExpenseStats(
+  from?: string,
+  to?: string,
+  owner?: string
+): Promise<ExpenseStats> {
+  const params: Record<string, string> = {};
+  if (from) params.from = from;
+  if (to) params.to = to;
+  if (owner && owner !== "all") params.owner = owner;
+  const res = await apiClient.get<{ data: ExpenseStats }>("/expenses/stats", { params });
+  return res.data.data;
 }
 
 export async function getMonthlyTotals(month: string): Promise<Array<{ _id: string; total: number }>> {

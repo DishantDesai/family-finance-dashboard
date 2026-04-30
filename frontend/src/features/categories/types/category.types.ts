@@ -13,6 +13,7 @@ export interface Category {
   color: string;
   type: CategoryType;
   isDefault: boolean;
+  excludeFromTotals: boolean;
   subcategories: Subcategory[];
 }
 
@@ -21,6 +22,7 @@ export interface CreateCategoryDto {
   emoji: string;
   color: string;
   type: CategoryType;
+  excludeFromTotals?: boolean;
 }
 
 export interface CreateSubcategoryDto {

@@ -12,6 +12,7 @@ export interface ICategory extends Document {
   color: string;
   type: CategoryType;
   isDefault: boolean;
+  excludeFromTotals: boolean;
   subcategories: ISubcategory[];
   createdAt: Date;
   updatedAt: Date;
@@ -32,6 +33,7 @@ const CategorySchema = new Schema<ICategory>(
     color: { type: String, required: true },
     type: { type: String, enum: CATEGORY_TYPES, default: "expense" },
     isDefault: { type: Boolean, default: false },
+    excludeFromTotals: { type: Boolean, default: false },
     subcategories: { type: [SubcategorySchema], default: [] },
   },
   { timestamps: true }

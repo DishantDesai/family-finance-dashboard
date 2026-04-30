@@ -1,5 +1,6 @@
 import { Schema, model, Document, Types } from "mongoose";
 import { OWNERS, Owner, INCOME_TYPES, IncomeType } from "../config/constants";
+import "./PaymentAccount"; // Register schema for .populate()
 
 export interface IGoalAllocation {
   goalId: Types.ObjectId;
@@ -15,6 +16,7 @@ export interface IIncome extends Document {
   notes: string;
   month: string;
   goalAllocation: IGoalAllocation[];
+  accountId?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -34,6 +36,7 @@ const IncomeSchema = new Schema<IIncome>(
         amount: { type: Number, min: 0 },
       },
     ],
+    accountId: { type: Schema.Types.ObjectId, ref: "PaymentAccount", default: null },
   },
   { timestamps: true }
 );

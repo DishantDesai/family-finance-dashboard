@@ -26,6 +26,12 @@ export function getPrevMonth(key: string): string {
   return toMonthKey(d);
 }
 
+export function getNextMonth(key: string): string {
+  const [y, m] = key.split("-").map(Number);
+  const d = new Date(y, m, 1); // m as 0-indexed = m+1 month
+  return toMonthKey(d);
+}
+
 export function getLastNMonths(n: number, from?: string): string[] {
   const months: string[] = [];
   let cur = from ?? currentMonthKey();

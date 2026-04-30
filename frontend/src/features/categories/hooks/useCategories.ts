@@ -9,7 +9,12 @@ import {
   updateSubcategory,
   deleteSubcategory,
 } from "../api/categories.api";
-import type { CreateCategoryDto, CreateSubcategoryDto } from "../types/category.types";
+import type {
+  Category,
+  CreateCategoryDto,
+  CreateSubcategoryDto,
+  Subcategory,
+} from "../types/category.types";
 
 export function useCategories() {
   return useQuery({
@@ -20,9 +25,10 @@ export function useCategories() {
 
 export function useCategoryMutation() {
   const queryClient = useQueryClient();
+  const categoriesKey = QUERY_KEYS.categories();
 
   const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ["categories"] });
+    queryClient.invalidateQueries({ queryKey: categoriesKey });
   };
 
   const createMutation = useMutation({
@@ -41,23 +47,106 @@ export function useCategoryMutation() {
     onSuccess: invalidate,
   });
 
+  // ─── Subcategory mutations with optimistic updates ─────────────────────────
+
   const addSubMutation = useMutation({
-    mutationFn: ({ categoryId, dto }: { categoryId: string; dto: CreateSubcategoryDto }) =>
-      addSubcategory(categoryId, dto),
-    onSuccess: invalidate,
+    mutationFn: ({
+      categoryId,
+      dto,
+    }: {
+      categoryId: string;
+      dto: CreateSubcategoryDto;
+    }) => addSubcategory(categoryId, dto),
+    onMutate: async ({ categoryId, dto }) => {
+      await queryClient.cancelQueries({ queryKey: categoriesKey });
+      const previous = queryClient.getQueryData<Category[]>(categoriesKey);
+      const tempId = `tmp-${Date.now().toString()}`;
+      queryClient.setQueryData<Category[]>(categoriesKey, (prev) =>
+        prev?.map((c) =>
+          c._id === categoryId
+            ? {
+                ...c,
+                subcategories: [
+                  ...(c.subcategories ?? []),
+                  { _id: tempId, name: dto.name, emoji: dto.emoji } satisfies Subcategory,
+                ],
+              }
+            : c,
+        ),
+      );
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(categoriesKey, ctx.previous);
+    },
+    onSettled: invalidate,
   });
 
   const updateSubMutation = useMutation({
-    mutationFn: ({ categoryId, subId, dto }: { categoryId: string; subId: string; dto: Partial<CreateSubcategoryDto> }) =>
-      updateSubcategory(categoryId, subId, dto),
-    onSuccess: invalidate,
+    mutationFn: ({
+      categoryId,
+      subId,
+      dto,
+    }: {
+      categoryId: string;
+      subId: string;
+      dto: Partial<CreateSubcategoryDto>;
+    }) => updateSubcategory(categoryId, subId, dto),
+    onMutate: async ({ categoryId, subId, dto }) => {
+      await queryClient.cancelQueries({ queryKey: categoriesKey });
+      const previous = queryClient.getQueryData<Category[]>(categoriesKey);
+      queryClient.setQueryData<Category[]>(categoriesKey, (prev) =>
+        prev?.map((c) =>
+          c._id === categoryId
+            ? {
+                ...c,
+                subcategories: (c.subcategories ?? []).map((s) =>
+                  s._id === subId ? { ...s, ...dto } : s,
+                ),
+              }
+            : c,
+        ),
+      );
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(categoriesKey, ctx.previous);
+    },
+    onSettled: invalidate,
   });
 
   const deleteSubMutation = useMutation({
     mutationFn: ({ categoryId, subId }: { categoryId: string; subId: string }) =>
       deleteSubcategory(categoryId, subId),
-    onSuccess: invalidate,
+    onMutate: async ({ categoryId, subId }) => {
+      await queryClient.cancelQueries({ queryKey: categoriesKey });
+      const previous = queryClient.getQueryData<Category[]>(categoriesKey);
+      queryClient.setQueryData<Category[]>(categoriesKey, (prev) =>
+        prev?.map((c) =>
+          c._id === categoryId
+            ? {
+                ...c,
+                subcategories: (c.subcategories ?? []).filter(
+                  (s) => s._id !== subId,
+                ),
+              }
+            : c,
+        ),
+      );
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(categoriesKey, ctx.previous);
+    },
+    onSettled: invalidate,
   });
 
-  return { createMutation, updateMutation, deleteMutation, addSubMutation, updateSubMutation, deleteSubMutation };
+  return {
+    createMutation,
+    updateMutation,
+    deleteMutation,
+    addSubMutation,
+    updateSubMutation,
+    deleteSubMutation,
+  };
 }

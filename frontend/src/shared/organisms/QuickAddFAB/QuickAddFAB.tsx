@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, X, CreditCard, DollarSign, Target } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useQuickAdd } from "@/lib/context/QuickAddContext";
 
 const ACTIONS = [
   {
@@ -33,12 +34,34 @@ const ACTIONS = [
 export function QuickAddFAB() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
+  const { trigger } = useQuickAdd();
 
   const handleAction = (path: string) => {
     setOpen(false);
     // Navigate and set a flag so the page auto-opens its form
     navigate(path, { state: { openForm: true } });
   };
+
+  // Context-aware mode: a page registered an add handler — single-purpose FAB.
+  if (trigger) {
+    return (
+      <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-3">
+        <motion.button
+          onClick={() => trigger()}
+          whileHover={{ scale: 1.08 }}
+          whileTap={{ scale: 0.93 }}
+          aria-label="Quick add"
+          className="w-14 h-14 rounded-full flex items-center justify-center shadow-xl focus:outline-none"
+          style={{
+            background: "linear-gradient(135deg, #7c3aed, #06b6d4)",
+            boxShadow: "0 0 24px rgba(124,58,237,0.5), 0 4px 16px rgba(0,0,0,0.4)",
+          }}
+        >
+          <Plus className="h-6 w-6 text-white" />
+        </motion.button>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-3">

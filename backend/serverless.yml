@@ -91,6 +91,13 @@ functions:
           path: /expenses/monthly-totals
           method: GET
 
+  getExpenseStats:
+    handler: src/handlers/expenses.getStats
+    events:
+      - httpApi:
+          path: /expenses/stats
+          method: GET
+
   # ─── Payment Accounts ────────────────────────────────────────────────────
   getAccounts:
     handler: src/handlers/accounts.getAll
@@ -119,6 +126,13 @@ functions:
       - httpApi:
           path: /accounts/{id}
           method: DELETE
+
+  getAccountSummary:
+    handler: src/handlers/accounts.getSummary
+    events:
+      - httpApi:
+          path: /accounts/{id}/summary
+          method: GET
 
   # ─── Income ──────────────────────────────────────────────────────────────
   getIncome:
@@ -154,6 +168,13 @@ functions:
     events:
       - httpApi:
           path: /income/sources
+          method: GET
+
+  getIncomeStats:
+    handler: src/handlers/income.getStats
+    events:
+      - httpApi:
+          path: /income/stats
           method: GET
 
   # ─── Investments ─────────────────────────────────────────────────────────

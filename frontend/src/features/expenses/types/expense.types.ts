@@ -6,6 +6,7 @@ export interface ExpenseCategory {
   name: string;
   emoji: string;
   color: string;
+  excludeFromTotals?: boolean;
 }
 
 export interface Expense {

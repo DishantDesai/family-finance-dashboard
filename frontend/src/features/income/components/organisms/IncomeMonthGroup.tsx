@@ -13,22 +13,69 @@ interface MonthGroup {
 
 interface IncomeMonthGroupProps {
   income: Income[];
+  allIncome: Income[];
   onEdit: (income: Income) => void;
   onDelete: (id: string) => void;
+  onCopy: (income: Income, newDate: string) => void;
+}
+
+function MiniSparkline({ values }: { values: number[] }) {
+  const max = Math.max(...values, 1);
+  const w = 48;
+  const h = 18;
+  const barW = 6;
+  const gap = 2;
+  return (
+    <svg width={w} height={h} className="opacity-50" aria-hidden="true">
+      {values.map((v, i) => {
+        const barH = Math.max(2, (v / max) * h);
+        return (
+          <rect
+            key={i}
+            x={i * (barW + gap)}
+            y={h - barH}
+            width={barW}
+            height={barH}
+            rx={1}
+            fill="#10b981"
+          />
+        );
+      })}
+    </svg>
+  );
 }
 
 function MonthSection({
   group,
   defaultOpen,
+  allIncome,
   onEdit,
   onDelete,
+  onCopy,
 }: {
   group: MonthGroup;
   defaultOpen: boolean;
+  allIncome: Income[];
   onEdit: (income: Income) => void;
   onDelete: (id: string) => void;
+  onCopy: (income: Income, newDate: string) => void;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+
+  const sparkValues = useMemo(() => {
+    // last 6 months ending at group.month
+    const months: string[] = [];
+    let cur = group.month;
+    for (let i = 0; i < 6; i++) {
+      months.unshift(cur);
+      const [y, m] = cur.split("-").map(Number);
+      const d = new Date(y, m - 2, 1);
+      cur = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+    return months.map((mo) =>
+      allIncome.filter((i) => i.month === mo).reduce((s, i) => s + i.amount, 0)
+    );
+  }, [group.month, allIncome]);
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
@@ -47,19 +94,33 @@ function MonthSection({
             {group.items.length} {group.items.length === 1 ? "entry" : "entries"}
           </span>
         </div>
-        <span className="text-sm font-semibold text-emerald-600">{formatCAD(group.total)}</span>
+        <div className="flex items-center gap-3">
+          <MiniSparkline values={sparkValues} />
+          <span className="text-sm font-semibold text-emerald-600">{formatCAD(group.total)}</span>
+        </div>
       </button>
 
       {open && (
         <div className="border-t border-slate-100">
-          <IncomeTable income={group.items} onEdit={onEdit} onDelete={onDelete} />
+          <IncomeTable
+            income={group.items}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            onCopy={onCopy}
+          />
         </div>
       )}
     </div>
   );
 }
 
-export function IncomeMonthGroup({ income, onEdit, onDelete }: IncomeMonthGroupProps) {
+export function IncomeMonthGroup({
+  income,
+  allIncome,
+  onEdit,
+  onDelete,
+  onCopy,
+}: IncomeMonthGroupProps) {
   const groups = useMemo<MonthGroup[]>(() => {
     const byMonth: Record<string, Income[]> = {};
     for (const item of income) {
@@ -87,8 +148,10 @@ export function IncomeMonthGroup({ income, onEdit, onDelete }: IncomeMonthGroupP
           key={group.month}
           group={group}
           defaultOpen={idx === 0}
+          allIncome={allIncome}
           onEdit={onEdit}
           onDelete={onDelete}
+          onCopy={onCopy}
         />
       ))}
     </div>

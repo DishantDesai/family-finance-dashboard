@@ -8,14 +8,14 @@ import {
   Check,
   Tag,
   ChevronRight,
-  Smile,
-  Search,
+  GripVertical,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, Reorder } from "framer-motion";
 import { Button } from "@/shared/atoms/Button/Button";
 import { EmptyState } from "@/shared/molecules/EmptyState/EmptyState";
+import { EmojiPicker } from "@/shared/molecules/EmojiPicker/EmojiPicker";
 import toast from "react-hot-toast";
-import { useCategoryMutation } from "../../hooks/useCategories";
+import { useCategories, useCategoryMutation } from "../../hooks/useCategories";
 import type { Category, Subcategory } from "../../types/category.types";
 
 interface CategoryGridProps {
@@ -36,155 +36,6 @@ const typeBadgeClass: Record<string, string> = {
   both: "bg-violet-50 text-violet-600 border-violet-200",
 };
 
-const EMOJI_GROUPS: { label: string; emojis: string[] }[] = [
-  {
-    label: "Food & Drink",
-    emojis: ["🍕","🍔","🍜","🍣","🍱","🌮","🥗","🍰","☕","🧃","🍺","🥂","🍎","🥑","🥐","🌯","🥩","🍗","🥞","🍦"],
-  },
-  {
-    label: "Transport",
-    emojis: ["🚗","✈️","🚌","🚕","🛺","⛽","🛵","🚲","🚂","⛴️","🚁","🛴","🚦","🏎️","🚐","🛻"],
-  },
-  {
-    label: "Home & Living",
-    emojis: ["🏠","🏡","🛋️","💡","🔧","🪴","🧹","🛁","🪑","🛏️","🚿","🔑","🪟","🚪","📺","🖥️"],
-  },
-  {
-    label: "Shopping",
-    emojis: ["🛍️","👗","👟","💍","🧴","💄","👜","🧢","⌚","💻","📱","🎧","📷","🕹️","🧸","🪆"],
-  },
-  {
-    label: "Health",
-    emojis: ["💊","🏥","🩺","🧘","🏋️","🩹","💪","🌡️","🧬","🫀","🦷","👓","🩻","🧪","🌿","🍃"],
-  },
-  {
-    label: "Entertainment",
-    emojis: ["🎬","🎮","🎵","🎭","📚","🎨","🎯","🎳","🎪","🎠","🏖️","🎡","🎤","🎻","🎲","🃏"],
-  },
-  {
-    label: "Finance",
-    emojis: ["💰","💳","📈","📊","🏦","🤑","💵","🪙","💎","🏧","📉","💼","🧾","💱","🏷️","🔐"],
-  },
-  {
-    label: "Education",
-    emojis: ["🎓","📖","✏️","🖊️","📝","🔬","🔭","🗺️","📐","📏","🖥️","💡","🏫","📚","🧮","📡"],
-  },
-  {
-    label: "Misc",
-    emojis: ["⭐","🎁","🌟","🌈","🔥","💫","✨","🌊","🌙","☀️","🌸","🌺","🍀","🦋","🐾","🚀"],
-  },
-];
-
-const ALL_EMOJIS = EMOJI_GROUPS.flatMap((g) => g.emojis);
-
-// ─── Full-screen emoji picker panel ───────────────────────────────────────────
-function EmojiPickerPanel({
-  value,
-  onChange,
-  onClose,
-}: {
-  value: string;
-  onChange: (emoji: string) => void;
-  onClose: () => void;
-}) {
-  const [search, setSearch] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
-  const filtered = search.trim()
-    ? ALL_EMOJIS.filter((e) => e.includes(search))
-    : null;
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 8 }}
-      transition={{ duration: 0.18 }}
-      className="bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
-    >
-      {/* Search */}
-      <div className="p-3 border-b border-slate-100 flex items-center gap-2">
-        <Search className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-        <input
-          ref={inputRef}
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search emoji..."
-          className="flex-1 text-sm outline-none bg-transparent placeholder-slate-400"
-        />
-        <button
-          type="button"
-          onClick={onClose}
-          className="h-5 w-5 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors"
-        >
-          <X className="h-3 w-3 text-slate-500" />
-        </button>
-      </div>
-
-      {/* No emoji option */}
-      <div className="px-3 pt-2">
-        <button
-          type="button"
-          onClick={() => { onChange(""); onClose(); }}
-          className={[
-            "text-xs px-3 py-1 rounded-full border transition-colors",
-            value === ""
-              ? "bg-slate-100 border-slate-400 text-slate-700"
-              : "border-slate-200 text-slate-400 hover:border-slate-300 hover:text-slate-600",
-          ].join(" ")}
-        >
-          No emoji
-        </button>
-      </div>
-
-      {/* Emoji grid */}
-      <div className="p-3 max-h-56 overflow-y-auto space-y-3">
-        {filtered ? (
-          <div className="grid grid-cols-8 gap-1">
-            {filtered.map((emoji) => (
-              <EmojiBtn key={emoji} emoji={emoji} selected={value === emoji} onSelect={() => { onChange(emoji); onClose(); }} />
-            ))}
-            {filtered.length === 0 && (
-              <p className="col-span-8 text-xs text-slate-400 text-center py-4">No results</p>
-            )}
-          </div>
-        ) : (
-          EMOJI_GROUPS.map((group) => (
-            <div key={group.label}>
-              <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">{group.label}</p>
-              <div className="grid grid-cols-8 gap-1">
-                {group.emojis.map((emoji) => (
-                  <EmojiBtn key={emoji} emoji={emoji} selected={value === emoji} onSelect={() => { onChange(emoji); onClose(); }} />
-                ))}
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-    </motion.div>
-  );
-}
-
-function EmojiBtn({ emoji, selected, onSelect }: { emoji: string; selected: boolean; onSelect: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className={[
-        "h-9 w-full rounded-xl text-xl flex items-center justify-center transition-all hover:scale-110 active:scale-95",
-        selected ? "bg-indigo-100 ring-2 ring-indigo-400 ring-offset-1" : "hover:bg-slate-100",
-      ].join(" ")}
-    >
-      {emoji}
-    </button>
-  );
-}
-
 // ─── Subcategory Drawer ────────────────────────────────────────────────────────
 interface SubcategoryDrawerProps {
   category: Category;
@@ -199,14 +50,15 @@ interface SubEditState {
 
 function SubcategoryDrawer({ category, onClose }: SubcategoryDrawerProps) {
   const { addSubMutation, updateSubMutation, deleteSubMutation } = useCategoryMutation();
-  const subs = category.subcategories ?? [];
+  // Read live cache so optimistic writes reflect here without prop changes
+  const { data: allCategories = [] } = useCategories();
+  const liveCategory = allCategories.find((c) => c._id === category._id) ?? category;
+  const subs = liveCategory.subcategories ?? [];
 
   const [newName, setNewName] = useState("");
   const [newEmoji, setNewEmoji] = useState("");
-  const [showAddEmoji, setShowAddEmoji] = useState(false);
 
   const [editing, setEditing] = useState<SubEditState | null>(null);
-  const [showEditEmoji, setShowEditEmoji] = useState(false);
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -235,7 +87,6 @@ function SubcategoryDrawer({ category, onClose }: SubcategoryDrawerProps) {
       toast.success(`Added "${newName.trim()}"`);
       setNewName("");
       setNewEmoji("");
-      setShowAddEmoji(false);
     } catch {
       toast.error("Failed to add subcategory.");
     }
@@ -251,7 +102,6 @@ function SubcategoryDrawer({ category, onClose }: SubcategoryDrawerProps) {
       });
       toast.success("Subcategory updated.");
       setEditing(null);
-      setShowEditEmoji(false);
     } catch {
       toast.error("Failed to update subcategory.");
     }
@@ -271,8 +121,6 @@ function SubcategoryDrawer({ category, onClose }: SubcategoryDrawerProps) {
 
   const startEdit = useCallback((sub: Subcategory) => {
     setEditing({ subId: sub._id, name: sub.name, emoji: sub.emoji ?? "" });
-    setShowEditEmoji(false);
-    setShowAddEmoji(false);
   }, []);
 
   return (
@@ -310,9 +158,24 @@ function SubcategoryDrawer({ category, onClose }: SubcategoryDrawerProps) {
                 {category.emoji}
               </div>
               <div>
-                <h2 className="font-bold text-slate-800 text-lg leading-tight">{category.name}</h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="font-bold text-slate-800 text-lg leading-tight">{category.name}</h2>
+                  <span className="bg-indigo-100 text-indigo-700 text-xs font-bold px-2 py-0.5 rounded-full overflow-hidden inline-flex items-center justify-center min-w-[1.5rem]">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span
+                        key={subs.length}
+                        initial={{ y: 8, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={{ y: -8, opacity: 0 }}
+                        transition={{ duration: 0.18 }}
+                      >
+                        {subs.length}
+                      </motion.span>
+                    </AnimatePresence>
+                  </span>
+                </div>
                 <p className="text-sm text-slate-400">
-                  {subs.length} subcategor{subs.length === 1 ? "y" : "ies"}
+                  subcategor{subs.length === 1 ? "y" : "ies"}
                 </p>
               </div>
             </div>
@@ -355,43 +218,26 @@ function SubcategoryDrawer({ category, onClose }: SubcategoryDrawerProps) {
                   {isEditing ? (
                     /* ── Edit mode ── */
                     <div className="rounded-xl border-2 border-indigo-200 bg-indigo-50/40 p-3 space-y-3">
-                      {/* Emoji row */}
+                      {/* Emoji + Name row */}
                       <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setShowEditEmoji((o) => !o)}
-                          className="h-10 w-10 rounded-xl border-2 border-slate-200 bg-white flex items-center justify-center text-xl hover:border-indigo-400 transition-colors shrink-0"
-                        >
-                          {editing.emoji || <Smile className="h-5 w-5 text-slate-300" />}
-                        </button>
-                        <span className="text-xs text-slate-500">
-                          {editing.emoji ? "Tap to change emoji" : "Tap to add emoji"}
-                        </span>
+                        <EmojiPicker
+                          value={editing.emoji}
+                          onChange={(emoji) => setEditing((prev) => prev ? { ...prev, emoji } : prev)}
+                          placement="bottom-left"
+                        />
+                        <input
+                          type="text"
+                          value={editing.name}
+                          onChange={(e) => setEditing((prev) => prev ? { ...prev, name: e.target.value } : prev)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleSaveEdit();
+                            if (e.key === "Escape") setEditing(null);
+                          }}
+                          autoFocus
+                          placeholder="Subcategory name"
+                          className="flex-1 text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
+                        />
                       </div>
-
-                      <AnimatePresence>
-                        {showEditEmoji && (
-                          <EmojiPickerPanel
-                            value={editing.emoji}
-                            onChange={(emoji) => setEditing((prev) => prev ? { ...prev, emoji } : prev)}
-                            onClose={() => setShowEditEmoji(false)}
-                          />
-                        )}
-                      </AnimatePresence>
-
-                      {/* Name input */}
-                      <input
-                        type="text"
-                        value={editing.name}
-                        onChange={(e) => setEditing((prev) => prev ? { ...prev, name: e.target.value } : prev)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") handleSaveEdit();
-                          if (e.key === "Escape") { setEditing(null); setShowEditEmoji(false); }
-                        }}
-                        autoFocus={!showEditEmoji}
-                        placeholder="Subcategory name"
-                        className="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
-                      />
 
                       {/* Actions */}
                       <div className="flex gap-2">
@@ -406,7 +252,7 @@ function SubcategoryDrawer({ category, onClose }: SubcategoryDrawerProps) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => { setEditing(null); setShowEditEmoji(false); }}
+                          onClick={() => setEditing(null)}
                           className="px-4 py-2 rounded-lg bg-slate-100 text-slate-600 text-sm hover:bg-slate-200 transition-colors"
                         >
                           Cancel
@@ -459,14 +305,7 @@ function SubcategoryDrawer({ category, onClose }: SubcategoryDrawerProps) {
 
           {/* Emoji + Name row */}
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => { setShowAddEmoji((o) => !o); setShowEditEmoji(false); setEditing(null); }}
-              className="h-10 w-10 rounded-xl border-2 border-slate-200 bg-white flex items-center justify-center text-xl hover:border-emerald-400 transition-colors shrink-0"
-              aria-label="Pick emoji"
-            >
-              {newEmoji || <Smile className="h-5 w-5 text-slate-300" />}
-            </button>
+            <EmojiPicker value={newEmoji} onChange={setNewEmoji} placement="top-left" />
             <input
               ref={addInputRef}
               type="text"
@@ -474,23 +313,12 @@ function SubcategoryDrawer({ category, onClose }: SubcategoryDrawerProps) {
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") handleAdd();
-                if (e.key === "Escape") { setNewName(""); setNewEmoji(""); setShowAddEmoji(false); }
+                if (e.key === "Escape") { setNewName(""); setNewEmoji(""); }
               }}
               placeholder="e.g. Groceries, Netflix..."
               className="flex-1 text-sm px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white"
             />
           </div>
-
-          {/* Emoji picker */}
-          <AnimatePresence>
-            {showAddEmoji && (
-              <EmojiPickerPanel
-                value={newEmoji}
-                onChange={setNewEmoji}
-                onClose={() => setShowAddEmoji(false)}
-              />
-            )}
-          </AnimatePresence>
 
           {/* Add button */}
           <button
@@ -529,6 +357,12 @@ const cardVariants = {
 
 export function CategoryGrid({ categories, onEdit, onDelete }: CategoryGridProps) {
   const [drawerCategory, setDrawerCategory] = useState<Category | null>(null);
+  const [orderedCategories, setOrderedCategories] = useState<Category[]>(categories);
+
+  // Sync local order with incoming list (e.g., after add/delete/filter changes)
+  useEffect(() => {
+    setOrderedCategories(categories);
+  }, [categories]);
 
   if (categories.length === 0) {
     return (
@@ -542,24 +376,40 @@ export function CategoryGrid({ categories, onEdit, onDelete }: CategoryGridProps
 
   return (
     <>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-        {categories.map((cat, i) => {
+      <Reorder.Group
+        axis="y"
+        values={orderedCategories}
+        onReorder={setOrderedCategories}
+        as="div"
+        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3"
+      >
+        {orderedCategories.map((cat, i) => {
           const subCount = cat.subcategories?.length ?? 0;
           return (
-            <motion.div
+            <Reorder.Item
               key={cat._id}
-              layout
+              value={cat}
+              as="div"
               custom={i}
               variants={cardVariants}
               initial="hidden"
               animate="visible"
-              className="bg-white rounded-2xl border border-slate-200/80 p-4 flex flex-col items-center gap-2 hover:shadow-lg hover:shadow-slate-200/50 transition-all duration-300 relative group overflow-visible"
+              whileDrag={{ scale: 1.04, zIndex: 30, boxShadow: "0 20px 40px rgba(15,23,42,0.15)" }}
+              className="bg-white rounded-2xl border border-slate-200/80 p-4 flex flex-col items-center gap-2 hover:shadow-lg hover:shadow-slate-200/50 transition-all duration-300 relative group overflow-visible cursor-grab active:cursor-grabbing"
             >
               {/* Color accent strip */}
               <div
                 className="absolute inset-x-0 top-0 h-1 rounded-t-2xl"
                 style={{ backgroundColor: cat.color }}
               />
+
+              {/* Drag handle hint (visual only — entire card is draggable via Reorder.Item) */}
+              <div
+                className="absolute top-2 right-2 opacity-0 group-hover:opacity-60 transition-opacity pointer-events-none"
+                aria-hidden="true"
+              >
+                <GripVertical className="h-3.5 w-3.5 text-slate-400" />
+              </div>
 
               {/* Emoji avatar */}
               <div
@@ -624,10 +474,10 @@ export function CategoryGrid({ categories, onEdit, onDelete }: CategoryGridProps
                   </Button>
                 </div>
               )}
-            </motion.div>
+            </Reorder.Item>
           );
         })}
-      </div>
+      </Reorder.Group>
 
       {/* Subcategory drawer */}
       <AnimatePresence>

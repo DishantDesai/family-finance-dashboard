@@ -51,56 +51,74 @@ function formatDateLabel(isoDate: string): string {
 
 function DateSection({
   group,
+  monthTotal,
   searchText,
   onEdit,
   onDelete,
   onAddForDate,
 }: {
   group: DateGroup;
+  monthTotal: number;
   searchText?: string;
   onEdit: (expense: Expense) => void;
   onDelete: (id: string) => void;
   onAddForDate: (date: string) => void;
 }) {
   const [open, setOpen] = useState(true);
+  const pct = monthTotal > 0 ? Math.min(100, (group.total / monthTotal) * 100) : 0;
 
   return (
     <div>
       {/* Date group header */}
-      <div className="flex items-center px-4 py-2 bg-slate-50/60 border-y border-slate-100/80 group/date">
-        {/* Collapse toggle (dot) */}
-        <button
-          onClick={() => setOpen((o) => !o)}
-          className="h-1.5 w-1.5 rounded-full bg-slate-300 shrink-0 hover:bg-slate-400 transition-colors mr-2"
-          aria-label={open ? "Collapse" : "Expand"}
-        />
+      <div className="bg-slate-50/60 border-y border-slate-100/80 group/date">
+        <div className="flex items-center px-4 py-2">
+          {/* Collapse toggle (dot) */}
+          <button
+            onClick={() => setOpen((o) => !o)}
+            className="h-1.5 w-1.5 rounded-full bg-slate-300 shrink-0 hover:bg-slate-400 transition-colors mr-2"
+            aria-label={open ? "Collapse" : "Expand"}
+          />
 
-        {/* Clickable date label — opens add form */}
-        <button
-          onClick={() => onAddForDate(group.date)}
-          className="text-xs font-semibold text-slate-500 hover:text-indigo-600 transition-colors mr-2"
-        >
-          {group.label}
-        </button>
-
-        <span className="text-[11px] text-slate-400 flex-1">
-          {group.items.length}{" "}
-          {group.items.length === 1 ? "entry" : "entries"}
-        </span>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs font-semibold text-rose-400 tabular-nums">
-            {formatCAD(group.total)}
-          </span>
+          {/* Clickable date label — opens add form */}
           <button
             onClick={() => onAddForDate(group.date)}
-            title={`Add expense on ${group.label}`}
-            className="h-6 w-6 rounded-full bg-indigo-50 text-indigo-400 flex items-center justify-center
-                       opacity-40 group-hover/date:opacity-100 hover:bg-indigo-100 hover:text-indigo-600
-                       transition-all duration-150 shrink-0"
+            className="text-xs font-bold text-slate-700 hover:text-indigo-600 transition-colors mr-2"
           >
-            <Plus className="h-3 w-3" />
+            {group.label}
           </button>
+
+          <span className="text-[11px] text-slate-400 flex-1">
+            {group.items.length}{" "}
+            {group.items.length === 1 ? "entry" : "entries"}
+          </span>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-xs font-bold text-rose-600 tabular-nums">
+              {formatCAD(group.total)}
+            </span>
+            <button
+              onClick={() => onAddForDate(group.date)}
+              title={`Add expense on ${group.label}`}
+              className="h-6 w-6 rounded-full bg-indigo-50 text-indigo-400 flex items-center justify-center
+                         opacity-40 group-hover/date:opacity-100 hover:bg-indigo-100 hover:text-indigo-600
+                         transition-all duration-150 shrink-0"
+            >
+              <Plus className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* Daily share-of-month progress ribbon */}
+        <div
+          className="mx-4 mb-1.5 h-0.5 rounded-full bg-rose-100/60 overflow-hidden"
+          aria-hidden="true"
+        >
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${pct}%` }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
+            className="h-full rounded-full bg-rose-400"
+          />
         </div>
       </div>
 
@@ -196,6 +214,7 @@ function MonthSection({
                 <DateSection
                   key={dg.date}
                   group={dg}
+                  monthTotal={group.total}
                   searchText={searchText}
                   onEdit={onEdit}
                   onDelete={onDelete}

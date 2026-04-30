@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
+import { useRegisterQuickAdd } from "@/lib/context/QuickAddContext";
 import { PageHeader } from "@/layout/PageHeader";
 import { Button } from "@/shared/atoms/Button/Button";
 import { ConfirmDialog } from "@/shared/molecules/ConfirmDialog/ConfirmDialog";
@@ -38,6 +39,18 @@ export function CategoriesPage() {
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  const [searchText, setSearchText] = useState("");
+  const [typeFilter, setTypeFilter] = useState<"all" | "expense" | "income" | "both">("all");
+
+  const filteredCategories = useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    return categories.filter((c) => {
+      if (typeFilter !== "all" && c.type !== typeFilter) return false;
+      if (q && !c.name.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [categories, searchText, typeFilter]);
+
   const handleEdit = (category: Category) => {
     setEditingCategory(category);
     setIsFormOpen(true);
@@ -47,6 +60,7 @@ export function CategoriesPage() {
     setEditingCategory(null);
     setIsFormOpen(true);
   };
+  useRegisterQuickAdd(handleAddNew);
 
   const handleCloseForm = () => {
     setIsFormOpen(false);
@@ -65,16 +79,23 @@ export function CategoriesPage() {
     }
   };
 
-  const expenseCount = categories.filter(
+  const expenseCount = filteredCategories.filter(
     (c) => c.type === "expense" || c.type === "both"
   ).length;
-  const incomeCount = categories.filter(
+  const incomeCount = filteredCategories.filter(
     (c) => c.type === "income" || c.type === "both"
   ).length;
-  const totalSubs = categories.reduce(
+  const totalSubs = filteredCategories.reduce(
     (acc, c) => acc + (c.subcategories?.length ?? 0),
     0
   );
+
+  const TYPE_PILLS: { value: typeof typeFilter; label: string; activeClass: string }[] = [
+    { value: "all", label: "All", activeClass: "bg-slate-700 text-white border-slate-700" },
+    { value: "expense", label: "Expense", activeClass: "bg-rose-500 text-white border-rose-500" },
+    { value: "income", label: "Income", activeClass: "bg-emerald-500 text-white border-emerald-500" },
+    { value: "both", label: "Both", activeClass: "bg-violet-500 text-white border-violet-500" },
+  ];
 
   return (
     <div className="flex flex-col gap-5">
@@ -123,6 +144,48 @@ export function CategoriesPage() {
         </motion.div>
       )}
 
+      {/* Search + type filter bar */}
+      {!isLoading && categories.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="flex flex-col sm:flex-row sm:items-center gap-2"
+        >
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="Search categories..."
+              aria-label="Search categories"
+              className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent placeholder-slate-400"
+            />
+          </div>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {TYPE_PILLS.map((pill) => {
+              const active = typeFilter === pill.value;
+              return (
+                <button
+                  key={pill.value}
+                  type="button"
+                  onClick={() => setTypeFilter(pill.value)}
+                  className={[
+                    "text-xs font-medium px-3 py-1.5 rounded-full border transition-all duration-150",
+                    active
+                      ? `${pill.activeClass} shadow-sm`
+                      : "bg-white border-slate-200 text-slate-500 hover:border-slate-300 hover:text-slate-700",
+                  ].join(" ")}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
+          </div>
+        </motion.div>
+      )}
+
       {isLoading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
           {Array.from({ length: 12 }).map((_, i) => (
@@ -131,7 +194,7 @@ export function CategoriesPage() {
         </div>
       ) : (
         <CategoryGrid
-          categories={categories}
+          categories={filteredCategories}
           onEdit={handleEdit}
           onDelete={(id) => setDeletingId(id)}
         />

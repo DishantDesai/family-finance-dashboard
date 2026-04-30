@@ -35,7 +35,7 @@ export async function update(event: APIGatewayProxyEventV2) {
   try {
     await dbConnect();
     const id = event.pathParameters?.id;
-    const body = parseBody<Partial<{ name: string; emoji: string; color: string; type: string }>>(event);
+    const body = parseBody<Partial<{ name: string; emoji: string; color: string; type: string; excludeFromTotals: boolean }>>(event);
     const cat = await Category.findByIdAndUpdate(id, body, { new: true }).lean();
     if (!cat) return error("Category not found", 404);
     return success(cat);

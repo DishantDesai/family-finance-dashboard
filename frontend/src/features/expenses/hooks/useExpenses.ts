@@ -3,6 +3,7 @@ import { QUERY_KEYS } from "@/lib/constants/queryKeys";
 import type { Owner } from "@/lib/constants/enums";
 import {
   getExpenses,
+  getExpenseStats,
   createExpense,
   updateExpense,
   deleteExpense,
@@ -13,6 +14,14 @@ export function useExpenses(month?: string, owner?: Owner | "all", categoryId?: 
   return useQuery({
     queryKey: QUERY_KEYS.expenses(month, owner, categoryId ?? undefined),
     queryFn: () => getExpenses(month, owner, categoryId),
+  });
+}
+
+export function useExpenseStats(from?: string, to?: string, owner?: Owner | "all") {
+  const ownerParam = owner !== "all" ? owner : undefined;
+  return useQuery({
+    queryKey: QUERY_KEYS.expenseStats(from, to, ownerParam),
+    queryFn: () => getExpenseStats(from, to, ownerParam),
   });
 }
 

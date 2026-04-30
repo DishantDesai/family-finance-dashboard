@@ -10,6 +10,7 @@ export interface Income {
   notes?: string;
   month: string;
   goalAllocation?: number;
+  accountId?: string | null;
 }
 
 export interface CreateIncomeDto {
@@ -21,4 +22,5 @@ export interface CreateIncomeDto {
   notes?: string;
   month: string;
   goalAllocation?: number;
+  accountId?: string | null;
 }

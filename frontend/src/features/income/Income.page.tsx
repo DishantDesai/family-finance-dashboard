@@ -5,14 +5,17 @@ import { PageHeader } from "@/layout/PageHeader";
 import { Button } from "@/shared/atoms/Button/Button";
 import { Select } from "@/shared/atoms/Select/Select";
 import { OwnerToggle } from "@/shared/molecules/OwnerToggle/OwnerToggle";
+import { MonthNavigator } from "@/shared/molecules/MonthNavigator/MonthNavigator";
 import { Skeleton } from "@/shared/atoms/Skeleton/Skeleton";
 import { EmptyState } from "@/shared/molecules/EmptyState/EmptyState";
 import { ConfirmDialog } from "@/shared/molecules/ConfirmDialog/ConfirmDialog";
 import { formatCAD } from "@/lib/helpers/currency";
-import { filterByPeriod, DEFAULT_PERIOD } from "@/lib/helpers/periods";
+import { currentMonthKey, formatDate } from "@/lib/helpers/dates";
+import { getPeriodRange, DEFAULT_PERIOD } from "@/lib/helpers/periods";
 import type { Period } from "@/lib/helpers/periods";
+import { useRegisterQuickAdd } from "@/lib/context/QuickAddContext";
 import toast from "react-hot-toast";
-import { useIncome, useIncomeMutation } from "./hooks/useIncome";
+import { useIncome, useIncomeStats, useIncomeMutation } from "./hooks/useIncome";
 import { IncomeChart } from "./components/organisms/IncomeChart";
 import { IncomeMonthGroup } from "./components/organisms/IncomeMonthGroup";
 import { IncomeForm } from "./components/organisms/IncomeForm";
@@ -31,34 +34,57 @@ export function IncomePage() {
   const dispatch = useAppDispatch();
   const filters = useAppSelector((s) => s.income.filters);
   const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
+  const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthKey());
 
-  const { data: incomeList = [], isLoading } = useIncome(
-    undefined,
+  const range = useMemo(() => getPeriodRange(period), [period]);
+
+  // Query 1: current month's items for the list
+  const { data: monthIncome = [], isLoading: listLoading } = useIncome(
+    selectedMonth,
     filters.owner as Owner | "all",
     filters.type as IncomeType | "all"
   );
 
-  const filteredIncome = useMemo(
-    () => filterByPeriod(incomeList, (i) => i.month, period),
-    [incomeList, period]
+  // Query 2: stats + chart data for the selected period
+  const { data: statsData, isLoading: statsLoading } = useIncomeStats(
+    range?.from,
+    range?.to,
+    filters.owner as Owner | "all",
+    filters.type as IncomeType | "all"
   );
 
-  const { deleteMutation } = useIncomeMutation();
+  const isLoading = listLoading || statsLoading;
+
+  const { deleteMutation, createMutation } = useIncomeMutation();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingIncome, setEditingIncome] = useState<Income | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const stats = useMemo(() => {
-    if (!filteredIncome.length) return { total: 0, avgMonthly: 0, months: 0 };
-    const total = filteredIncome.reduce((s, i) => s + i.amount, 0);
-    const months = new Set(filteredIncome.map((i) => i.month)).size;
-    return { total, avgMonthly: months > 0 ? total / months : 0, months };
-  }, [filteredIncome]);
-
   const handleEdit = (income: Income) => { setEditingIncome(income); setIsFormOpen(true); };
   const handleAddNew = () => { setEditingIncome(null); setIsFormOpen(true); };
+  useRegisterQuickAdd(handleAddNew);
   const handleCloseForm = () => { setIsFormOpen(false); setEditingIncome(null); };
+
+  const handleCopy = async (income: Income, newDate: string) => {
+    const month = newDate.slice(0, 7);
+    try {
+      await createMutation.mutateAsync({
+        amount: income.amount,
+        owner: income.owner,
+        type: income.type,
+        source: income.source,
+        date: newDate,
+        month,
+        notes: income.notes,
+        goalAllocation: income.goalAllocation,
+        accountId: income.accountId,
+      });
+      toast.success(`Income copied to ${formatDate(newDate)}`);
+    } catch {
+      toast.error("Failed to copy income.");
+    }
+  };
 
   const handleDeleteConfirm = async () => {
     if (!deletingId) return;
@@ -72,6 +98,13 @@ export function IncomePage() {
     }
   };
 
+  const yoyDisplay = useMemo(() => {
+    if (statsData?.yoyChange == null) return null;
+    const pct = statsData.yoyChange;
+    const sign = pct >= 0 ? "+" : "";
+    return { label: `${sign}${pct.toFixed(1)}%`, positive: pct >= 0 };
+  }, [statsData?.yoyChange]);
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
@@ -81,7 +114,6 @@ export function IncomePage() {
         actions={<Button onClick={handleAddNew} size="sm">+ Add Income</Button>}
       />
 
-      {/* Data filters */}
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
         <OwnerToggle
           value={filters.owner}
@@ -101,45 +133,71 @@ export function IncomePage() {
             {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
           </div>
           <Skeleton className="h-72 w-full rounded-xl" />
-          {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)}
+          <Skeleton className="h-12 w-full rounded-xl" />
         </div>
-      ) : incomeList.length === 0 ? (
-        <EmptyState title="No income recorded" description="Add your income entries to track your earnings." icon="💰" />
       ) : (
         <>
-          {/* Summary stats — reflect period filter */}
+          {/* Summary stat cards — driven by statsData (period filter) */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
               <p className="text-xs text-slate-400 font-medium uppercase tracking-wide mb-1">Total Income</p>
-              <p className="text-2xl font-bold text-slate-800">{formatCAD(stats.total)}</p>
-              <p className="text-xs text-slate-400 mt-1">across {stats.months} month{stats.months !== 1 ? "s" : ""}</p>
+              <p className="text-2xl font-bold text-slate-800">{formatCAD(statsData?.grandTotal ?? 0)}</p>
+              <p className="text-xs text-slate-400 mt-1">across {statsData?.monthlyTotals.length ?? 0} month{(statsData?.monthlyTotals.length ?? 0) !== 1 ? "s" : ""}</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
               <p className="text-xs text-slate-400 font-medium uppercase tracking-wide mb-1">Avg / Month</p>
-              <p className="text-2xl font-bold text-slate-800">{formatCAD(stats.avgMonthly)}</p>
+              <p className="text-2xl font-bold text-slate-800">{formatCAD(statsData?.avgMonthly ?? 0)}</p>
               <p className="text-xs text-slate-400 mt-1">monthly average</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
-              <p className="text-xs text-slate-400 font-medium uppercase tracking-wide mb-1">Entries</p>
-              <p className="text-2xl font-bold text-slate-800">{filteredIncome.length}</p>
-              <p className="text-xs text-slate-400 mt-1">total records</p>
+              <p className="text-xs text-slate-400 font-medium uppercase tracking-wide mb-1">YoY Change</p>
+              {yoyDisplay ? (
+                <>
+                  <p className={`text-2xl font-bold ${yoyDisplay.positive ? "text-emerald-600" : "text-rose-500"}`}>
+                    {yoyDisplay.label}
+                  </p>
+                  <p className="text-xs text-slate-400 mt-1">vs same period last year</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-2xl font-bold text-slate-400">—</p>
+                  <p className="text-xs text-slate-400 mt-1">no prior year data</p>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Chart with built-in period selector */}
-          <IncomeChart
-            income={filteredIncome}
-            allIncome={incomeList}
-            period={period}
-            onPeriodChange={setPeriod}
-          />
+          {/* Chart — driven by statsData + period selector */}
+          {statsData && (
+            <IncomeChart
+              stats={statsData}
+              period={period}
+              onPeriodChange={setPeriod}
+            />
+          )}
 
-          {/* Month groups — same period filter applied */}
-          <IncomeMonthGroup
-            income={filteredIncome}
-            onEdit={handleEdit}
-            onDelete={(id) => setDeletingId(id)}
-          />
+          {/* Month-by-month list with MonthNavigator */}
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold text-slate-700">Transactions</p>
+              <MonthNavigator
+                selectedMonth={selectedMonth}
+                earliestMonth={statsData?.earliestMonth ?? null}
+                onChange={setSelectedMonth}
+              />
+            </div>
+            {monthIncome.length === 0 ? (
+              <EmptyState title="No income this month" description="Add income entries or navigate to another month." icon="💰" />
+            ) : (
+              <IncomeMonthGroup
+                income={monthIncome}
+                allIncome={monthIncome}
+                onEdit={handleEdit}
+                onDelete={(id) => setDeletingId(id)}
+                onCopy={handleCopy}
+              />
+            )}
+          </div>
         </>
       )}
 

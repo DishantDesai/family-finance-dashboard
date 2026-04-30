@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useRegisterQuickAdd } from "@/lib/context/QuickAddContext";
 import { PageHeader } from "@/layout/PageHeader";
 import { Button } from "@/shared/atoms/Button/Button";
 import { Skeleton } from "@/shared/atoms/Skeleton/Skeleton";
@@ -44,7 +45,7 @@ export function ExpensesPage() {
   const noteSuggestions = useMemo(() => {
     const notes = allExpenses
       .map((e) => e.notes)
-      .filter((n): n is string => Boolean(n) && n.trim().length > 0);
+      .filter((n): n is string => typeof n === "string" && n.trim().length > 0);
     return [...new Set(notes)].sort();
   }, [allExpenses]);
 
@@ -63,6 +64,7 @@ export function ExpensesPage() {
 
   const handleEdit = (expense: Expense) => { setEditingExpense(expense); setPrefilledDate(undefined); setIsFormOpen(true); };
   const handleAddNew = () => { setEditingExpense(null); setPrefilledDate(undefined); setIsFormOpen(true); };
+  useRegisterQuickAdd(handleAddNew);
   const handleAddForDate = (date: string) => { setEditingExpense(null); setPrefilledDate(date); setIsFormOpen(true); };
   const handleCloseForm = () => { setIsFormOpen(false); setEditingExpense(null); setPrefilledDate(undefined); };
 
