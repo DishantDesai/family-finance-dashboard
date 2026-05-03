@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { ChevronDown, ChevronRight, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { formatCAD } from "@/lib/helpers/currency";
 import { ExpenseTable } from "./ExpenseTable";
@@ -10,13 +10,6 @@ interface DateGroup {
   label: string; // e.g. "Mon · Apr 18"
   total: number;
   items: Expense[];
-}
-
-interface MonthGroup {
-  month: string;
-  label: string;
-  total: number;
-  dateGroups: DateGroup[];
 }
 
 interface ExpenseMonthGroupProps {
@@ -65,23 +58,20 @@ function DateSection({
   onAddForDate: (date: string) => void;
 }) {
   const [open, setOpen] = useState(true);
-  const pct = monthTotal > 0 ? Math.min(100, (group.total / monthTotal) * 100) : 0;
+  const pct =
+    monthTotal > 0 ? Math.min(100, (group.total / monthTotal) * 100) : 0;
 
   return (
     <div>
       {/* Date group header */}
       <div className="bg-slate-50/60 border-y border-slate-100/80 group/date">
-        <div className="flex items-center px-4 py-2">
-          {/* Collapse toggle (dot) */}
-          <button
-            onClick={() => setOpen((o) => !o)}
-            className="h-1.5 w-1.5 rounded-full bg-slate-300 shrink-0 hover:bg-slate-400 transition-colors mr-2"
-            aria-label={open ? "Collapse" : "Expand"}
-          />
-
+        <div
+          className="flex items-center px-4 py-2 cursor-pointer"
+          onClick={() => setOpen((o) => !o)}
+        >
           {/* Clickable date label — opens add form */}
           <button
-            onClick={() => onAddForDate(group.date)}
+            onClick={(e) => { e.stopPropagation(); onAddForDate(group.date); }}
             className="text-xs font-bold text-slate-700 hover:text-indigo-600 transition-colors mr-2"
           >
             {group.label}
@@ -146,89 +136,6 @@ function DateSection({
   );
 }
 
-function MonthSection({
-  group,
-  defaultOpen,
-  idx,
-  searchText,
-  onEdit,
-  onDelete,
-  onAddForDate,
-}: {
-  group: MonthGroup;
-  defaultOpen: boolean;
-  idx: number;
-  searchText?: string;
-  onEdit: (expense: Expense) => void;
-  onDelete: (id: string) => void;
-  onAddForDate: (date: string) => void;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
-  const totalEntries = group.dateGroups.reduce(
-    (s, d) => s + d.items.length,
-    0,
-  );
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: idx * 0.06, duration: 0.25, ease: "easeOut" }}
-      className="rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden"
-    >
-      {/* Month header */}
-      <button
-        onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-slate-50/80 transition-colors"
-      >
-        <div className="flex items-center gap-2.5">
-          {open ? (
-            <ChevronDown className="h-4 w-4 text-slate-400" />
-          ) : (
-            <ChevronRight className="h-4 w-4 text-slate-400" />
-          )}
-          <span className="font-bold text-slate-800 text-[15px]">
-            {group.label}
-          </span>
-          <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-medium">
-            {totalEntries} {totalEntries === 1 ? "entry" : "entries"}
-          </span>
-        </div>
-        <span className="font-bold text-rose-500 text-[15px] tabular-nums">
-          {formatCAD(group.total)}
-        </span>
-      </button>
-
-      {/* Date groups */}
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: "easeInOut" }}
-            className="overflow-hidden border-t border-slate-100"
-          >
-            <div className="divide-y divide-slate-100/50">
-              {group.dateGroups.map((dg) => (
-                <DateSection
-                  key={dg.date}
-                  group={dg}
-                  monthTotal={group.total}
-                  searchText={searchText}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                  onAddForDate={onAddForDate}
-                />
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
-  );
-}
-
 export function ExpenseMonthGroup({
   expenses,
   searchText,
@@ -236,63 +143,52 @@ export function ExpenseMonthGroup({
   onDelete,
   onAddForDate,
 }: ExpenseMonthGroupProps) {
-  const groups = useMemo<MonthGroup[]>(() => {
-    // Group by month
-    const byMonth: Record<string, Expense[]> = {};
+  const dateGroups = useMemo<DateGroup[]>(() => {
+    const byDate: Record<string, Expense[]> = {};
     for (const item of expenses) {
-      if (!byMonth[item.month]) byMonth[item.month] = [];
-      byMonth[item.month].push(item);
+      const d = item.date.slice(0, 10);
+      if (!byDate[d]) byDate[d] = [];
+      byDate[d].push(item);
     }
 
-    return Object.entries(byMonth)
-      .sort(([a], [b]) => b.localeCompare(a)) // newest month first
-      .map(([month, items]) => {
-        // Group by date within each month
-        const byDate: Record<string, Expense[]> = {};
-        for (const item of items) {
-          const d = item.date.slice(0, 10);
-          if (!byDate[d]) byDate[d] = [];
-          byDate[d].push(item);
-        }
-
-        const dateGroups: DateGroup[] = Object.entries(byDate)
-          .sort(([a], [b]) => b.localeCompare(a)) // newest date first
-          .map(([date, dateItems]) => ({
-            date,
-            label: formatDateLabel(date),
-            total: dateItems.reduce((s, i) => s + i.amount, 0),
-            items: dateItems,
-          }));
-
-        return {
-          month,
-          label: new Date(`${month}-01T12:00:00Z`).toLocaleDateString(
-            "en-CA",
-            {
-              month: "long",
-              year: "numeric",
-            },
-          ),
-          total: items.reduce((s, i) => s + i.amount, 0),
-          dateGroups,
-        };
-      });
+    return Object.entries(byDate)
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([date, dateItems]) => ({
+        date,
+        label: formatDateLabel(date),
+        total: dateItems.reduce(
+          (s, i) => (i.categoryId?.excludeFromTotals ? s : s + i.amount),
+          0,
+        ),
+        items: dateItems,
+      }));
   }, [expenses]);
 
+  const monthTotal = useMemo(
+    () => dateGroups.reduce((s, g) => s + g.total, 0),
+    [dateGroups],
+  );
+
   return (
-    <div className="flex flex-col gap-4">
-      {groups.map((group, idx) => (
-        <MonthSection
-          key={group.month}
-          group={group}
-          defaultOpen={idx === 0}
-          idx={idx}
-          searchText={searchText}
-          onEdit={onEdit}
-          onDelete={onDelete}
-          onAddForDate={onAddForDate}
-        />
-      ))}
-    </div>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: "easeOut" }}
+      className="rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden"
+    >
+      <div className="divide-y divide-slate-100/50">
+        {dateGroups.map((dg) => (
+          <DateSection
+            key={dg.date}
+            group={dg}
+            monthTotal={monthTotal}
+            searchText={searchText}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            onAddForDate={onAddForDate}
+          />
+        ))}
+      </div>
+    </motion.div>
   );
 }

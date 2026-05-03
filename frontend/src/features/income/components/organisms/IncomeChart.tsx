@@ -113,8 +113,6 @@ export function IncomeChart({ stats, period, onPeriodChange }: IncomeChartProps)
 
   const hasPriorData = stats.priorYearTotals.length > 0 && stats.priorYearTotals.some((p) => p.total > 0);
 
-  if (stats.monthlyTotals.length === 0) return null;
-
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
@@ -139,7 +137,11 @@ export function IncomeChart({ stats, period, onPeriodChange }: IncomeChartProps)
         </div>
       </div>
 
-      {isSingleMonth ? (
+      {stats.monthlyTotals.length === 0 ? (
+        <div className="flex items-center justify-center h-48 text-slate-400 text-sm">
+          No income data for this period
+        </div>
+      ) : isSingleMonth ? (
         <div className="flex flex-col sm:flex-row items-center gap-6">
           <ResponsiveContainer width="100%" height={240}>
             <PieChart>
@@ -223,5 +225,6 @@ export function IncomeChart({ stats, period, onPeriodChange }: IncomeChartProps)
         </ResponsiveContainer>
       )}
     </div>
+
   );
 }

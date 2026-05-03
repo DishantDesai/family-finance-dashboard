@@ -20,7 +20,10 @@ function ordinal(n: number) {
 }
 
 function getCurrentMonthLabel() {
-  return new Date().toLocaleDateString("en-CA", { month: "long", year: "numeric" });
+  return new Date().toLocaleDateString("en-CA", {
+    month: "long",
+    year: "numeric",
+  });
 }
 
 function getCurrentMonthStr() {
@@ -78,12 +81,14 @@ function RecurringCard({
       {/* Top color bar */}
       <div className="h-1 w-full" style={{ backgroundColor: color }} />
 
-      <div className="p-4 flex flex-col gap-3">
+      <div className="p-4 flex flex-col gap-3 h-full justify-between">
         {/* Category icon + recurring badge */}
         <div className="flex items-start justify-between">
           <div
             className="h-11 w-11 rounded-xl flex items-center justify-center text-2xl"
-            style={{ background: `linear-gradient(135deg, ${color}18, ${color}35)` }}
+            style={{
+              background: `linear-gradient(135deg, ${color}18, ${color}35)`,
+            }}
           >
             {emoji}
           </div>
@@ -95,12 +100,18 @@ function RecurringCard({
 
         {/* Category + notes */}
         <div>
-          <p className="text-sm font-bold text-slate-800 leading-tight">{categoryName}</p>
+          <p className="text-sm font-bold text-slate-800 leading-tight">
+            {categoryName}
+          </p>
           {expense.subcategory && (
-            <p className="text-[11px] text-slate-400 mt-0.5">{expense.subcategory}</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              {expense.subcategory}
+            </p>
           )}
           {expense.notes && (
-            <p className="text-[11px] text-slate-400 mt-0.5 truncate">{expense.notes}</p>
+            <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+              {expense.notes}
+            </p>
           )}
         </div>
 
@@ -130,7 +141,8 @@ function RecurringCard({
             ) : (
               <Plus className="h-3.5 w-3.5" />
             )}
-            Post for {new Date().toLocaleDateString("en-CA", { month: "short" })}
+            Post for{" "}
+            {new Date().toLocaleDateString("en-CA", { month: "short" })}
           </button>
         )}
       </div>
@@ -148,8 +160,12 @@ function RecurringCard({
   );
 }
 
-export function RecurringExpenses({ recurringExpenses, allExpenses, onEdit }: RecurringExpensesProps) {
-  const [expanded, setExpanded] = useState(true);
+export function RecurringExpenses({
+  recurringExpenses,
+  allExpenses,
+  onEdit,
+}: RecurringExpensesProps) {
+  const [expanded, setExpanded] = useState(false);
 
   if (recurringExpenses.length === 0) return null;
 
@@ -164,7 +180,7 @@ export function RecurringExpenses({ recurringExpenses, allExpenses, onEdit }: Re
         e.month === currentMonth &&
         e.categoryId?._id === template.categoryId?._id &&
         e.owner === template.owner &&
-        e.amount === template.amount
+        e.amount === template.amount,
     );
   }
 
@@ -180,12 +196,17 @@ export function RecurringExpenses({ recurringExpenses, allExpenses, onEdit }: Re
           <div className="h-7 w-7 rounded-lg bg-indigo-100 flex items-center justify-center">
             <RepeatIcon className="h-3.5 w-3.5 text-indigo-600" />
           </div>
-          <span className="font-bold text-slate-800 text-[15px]">Recurring Expenses</span>
+          <span className="font-bold text-slate-800 text-[15px]">
+            Recurring Expenses
+          </span>
           <span className="text-[11px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-600 font-medium">
             {recurringExpenses.length}
           </span>
         </div>
-        <motion.div animate={{ rotate: expanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
+        <motion.div
+          animate={{ rotate: expanded ? 180 : 0 }}
+          transition={{ duration: 0.2 }}
+        >
           <ChevronRight className="h-4 w-4 text-slate-400 rotate-90" />
         </motion.div>
       </button>

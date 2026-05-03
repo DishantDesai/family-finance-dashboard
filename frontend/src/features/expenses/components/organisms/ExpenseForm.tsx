@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { RepeatIcon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -9,25 +8,10 @@ import { Select } from "@/shared/atoms/Select/Select";
 import { Button } from "@/shared/atoms/Button/Button";
 import { CategoryPicker } from "@/shared/molecules/CategoryPicker/CategoryPicker";
 import { AccountPicker } from "./AccountPicker";
-import { QUERY_KEYS } from "@/lib/constants/queryKeys";
-import { apiClient } from "@/lib/api/client";
 import { OWNERS } from "@/lib/constants/enums";
 import type { Owner } from "@/lib/constants/enums";
 import { useExpensesMutation } from "../../hooks/useExpenses";
 import type { Expense, CreateExpenseDto } from "../../types/expense.types";
-
-interface Category {
-  _id: string;
-  name: string;
-  emoji: string;
-  color: string;
-  subcategories: { _id: string; name: string; emoji?: string }[];
-}
-
-async function fetchCategories(): Promise<Category[]> {
-  const res = await apiClient.get<{ data: Category[] }>("/categories");
-  return res.data.data;
-}
 
 interface ExpenseFormProps {
   open: boolean;
@@ -247,11 +231,8 @@ export function ExpenseForm({ open, onClose, expense, initialDate, noteSuggestio
   const isEditing = Boolean(expense);
 
   const [form, setForm] = useState(defaultForm);
-
-  const { data: categories = [] } = useQuery({
-    queryKey: QUERY_KEYS.categories(),
-    queryFn: fetchCategories,
-  });
+  const [submitted, setSubmitted] = useState(false);
+  const dateInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (expense) {
@@ -269,12 +250,14 @@ export function ExpenseForm({ open, onClose, expense, initialDate, noteSuggestio
     } else {
       setForm({ ...defaultForm, date: initialDate ?? defaultForm.date });
     }
+    setSubmitted(false);
   }, [expense, open, initialDate]);
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!form.amount || !form.categoryId || !form.date) {
+      setSubmitted(true);
       toast.error("Please fill in all required fields.");
       return;
     }
@@ -349,20 +332,23 @@ export function ExpenseForm({ open, onClose, expense, initialDate, noteSuggestio
         />
 
         <CategoryPicker
-          categories={categories}
           selectedCategoryId={form.categoryId}
           selectedSubcategory={form.subcategory}
-          onSelect={(categoryId, subcategory) =>
-            setForm((f) => ({ ...f, categoryId, subcategory }))
-          }
+          onSelect={(categoryId, subcategory) => {
+            setForm((f) => ({ ...f, categoryId, subcategory }));
+            setSubmitted(false);
+          }}
           required
+          error={submitted && !form.categoryId ? "Please select a category" : undefined}
         />
 
         <Input
+          ref={dateInputRef}
           label="Date"
           type="date"
           value={form.date}
           onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
+          onClick={() => dateInputRef.current?.showPicker()}
           required
         />
 

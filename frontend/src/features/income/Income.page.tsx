@@ -53,7 +53,10 @@ export function IncomePage() {
     filters.type as IncomeType | "all"
   );
 
-  const isLoading = listLoading || statsLoading;
+  // Only show the full-page skeleton on the very first load (no data at all yet).
+  // Month navigation (listLoading) and period changes (statsLoading with placeholderData)
+  // must not collapse the chart/cards — those sections manage their own state.
+  const initialLoading = statsLoading && !statsData;
 
   const { deleteMutation, createMutation } = useIncomeMutation();
 
@@ -127,7 +130,7 @@ export function IncomePage() {
         />
       </div>
 
-      {isLoading ? (
+      {initialLoading ? (
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-3 gap-4">
             {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
@@ -167,7 +170,7 @@ export function IncomePage() {
             </div>
           </div>
 
-          {/* Chart — driven by statsData + period selector */}
+          {/* Chart — always rendered while statsData exists; placeholderData keeps it alive during refetches */}
           {statsData && (
             <IncomeChart
               stats={statsData}
@@ -186,7 +189,9 @@ export function IncomePage() {
                 onChange={setSelectedMonth}
               />
             </div>
-            {monthIncome.length === 0 ? (
+            {listLoading ? (
+              <Skeleton className="h-24 w-full rounded-xl" />
+            ) : monthIncome.length === 0 ? (
               <EmptyState title="No income this month" description="Add income entries or navigate to another month." icon="💰" />
             ) : (
               <IncomeMonthGroup

@@ -10,7 +10,10 @@ export function MainLayout() {
 
   return (
     <QuickAddProvider>
-      <div className="flex min-h-screen bg-slate-50">
+      <div
+        className="flex min-h-screen bg-slate-50"
+        style={{ height: "100vh" }}
+      >
         <AppSidebar />
         <main className="flex-1 overflow-y-auto relative">
           <motion.div
@@ -28,7 +31,11 @@ export function MainLayout() {
           position="top-right"
           toastOptions={{
             duration: 3000,
-            style: { borderRadius: "10px", fontFamily: "Inter, system-ui, sans-serif", fontSize: "14px" },
+            style: {
+              borderRadius: "10px",
+              fontFamily: "Inter, system-ui, sans-serif",
+              fontSize: "14px",
+            },
           }}
         />
       </div>

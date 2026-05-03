@@ -56,6 +56,13 @@ functions:
           method: GET
 
   # ─── Expenses ────────────────────────────────────────────────────────────
+  getRecurringExpenses:
+    handler: src/handlers/expenses.getRecurringExpenses
+    events:
+      - httpApi:
+          path: /expenses/recurring
+          method: GET
+
   getExpenses:
     handler: src/handlers/expenses.getAll
     events:

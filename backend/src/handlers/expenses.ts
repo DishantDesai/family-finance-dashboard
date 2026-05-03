@@ -28,6 +28,20 @@ export async function getAll(event: APIGatewayProxyEventV2) {
   }
 }
 
+export async function getRecurringExpenses() {
+  try {
+    await dbConnect();
+    const expenses = await Expense.find({ isRecurring: true })
+      .populate("categoryId", "name emoji color excludeFromTotals")
+      .lean();
+    return success(expenses);
+  } catch (err) {
+    return error(
+      err instanceof Error ? err.message : "Failed to fetch recurring expenses",
+    );
+  }
+}
+
 export async function create(event: APIGatewayProxyEventV2) {
   try {
     await dbConnect();

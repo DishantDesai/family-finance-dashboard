@@ -68,6 +68,11 @@ export async function getExpenseStats(
   return res.data.data;
 }
 
+export async function getRecurringExpenses(): Promise<Expense[]> {
+  const res = await apiClient.get<{ data: Expense[] }>("/expenses/recurring");
+  return res.data.data;
+}
+
 export async function getMonthlyTotals(month: string): Promise<Array<{ _id: string; total: number }>> {
   const res = await apiClient.get<{ data: Array<{ _id: string; total: number }> }>(
     "/expenses/monthly-totals",

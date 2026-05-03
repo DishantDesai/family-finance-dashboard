@@ -5,11 +5,18 @@ import { Button } from "@/shared/atoms/Button/Button";
 import { Skeleton } from "@/shared/atoms/Skeleton/Skeleton";
 import { EmptyState } from "@/shared/molecules/EmptyState/EmptyState";
 import { ConfirmDialog } from "@/shared/molecules/ConfirmDialog/ConfirmDialog";
+import { MonthNavigator } from "@/shared/molecules/MonthNavigator/MonthNavigator";
 import { formatCAD } from "@/lib/helpers/currency";
-import { filterByPeriod, DEFAULT_PERIOD } from "@/lib/helpers/periods";
+import { currentMonthKey } from "@/lib/helpers/dates";
+import { getPeriodRange, DEFAULT_PERIOD } from "@/lib/helpers/periods";
 import type { Period } from "@/lib/helpers/periods";
 import toast from "react-hot-toast";
-import { useExpenses, useExpensesMutation } from "./hooks/useExpenses";
+import {
+  useExpenses,
+  useExpenseStats,
+  useExpensesMutation,
+  useRecurringExpenses,
+} from "./hooks/useExpenses";
 import { useExpenseFilters } from "./hooks/useExpenseFilters";
 import { ExpenseFilterBar } from "./components/organisms/ExpenseFilterBar";
 import { ExpenseChart } from "./components/organisms/ExpenseChart";
@@ -19,54 +26,76 @@ import { RecurringExpenses } from "./components/organisms/RecurringExpenses";
 import type { Expense } from "./types/expense.types";
 
 export function ExpensesPage() {
-  const { filters } = useExpenseFilters();
+  const { filters, setCategoryFilter } = useExpenseFilters();
   const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
+  const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthKey());
 
-  // Fetch all expenses — no month filter; period filter applied client-side
-  const { data: allExpenses = [], isLoading, isError, error } = useExpenses(
-    undefined,
+  const range = useMemo(() => getPeriodRange(period), [period]);
+
+  // Query 1: selected month's expenses for the list + donut
+  const { data: monthExpenses = [], isLoading: listLoading } = useExpenses(
+    selectedMonth,
     filters.owner,
-    filters.categoryId
+    filters.categoryId,
   );
 
-  const filteredExpenses = useMemo(
-    () => filterByPeriod(allExpenses, (e) => e.month, period),
-    [allExpenses, period]
+  // Query 2: stats + chart data for the selected period
+  const { data: statsData, isLoading: statsLoading } = useExpenseStats(
+    range?.from,
+    range?.to,
+    filters.owner,
   );
+
+  // Query 3: recurring expense templates
+  const { data: recurringExpenses = [] } = useRecurringExpenses();
+
+  const initialLoading = statsLoading && !statsData;
 
   const { deleteMutation } = useExpensesMutation();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
-  const [prefilledDate, setPrefilledDate] = useState<string | undefined>(undefined);
+  const [prefilledDate, setPrefilledDate] = useState<string | undefined>(
+    undefined,
+  );
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // Derive unique notes for autocomplete (from all unfiltered expenses)
+  const monthTotal = useMemo(
+    () =>
+      monthExpenses
+        .filter((e) => !e.categoryId.excludeFromTotals)
+        .reduce((sum, e) => sum + e.amount, 0),
+    [monthExpenses],
+  );
+
   const noteSuggestions = useMemo(() => {
-    const notes = allExpenses
+    const notes = monthExpenses
       .map((e) => e.notes)
       .filter((n): n is string => typeof n === "string" && n.trim().length > 0);
     return [...new Set(notes)].sort();
-  }, [allExpenses]);
+  }, [monthExpenses]);
 
-  // Recurring templates (isRecurring: true) — shown regardless of period filter
-  const recurringExpenses = useMemo(
-    () => allExpenses.filter((e) => e.isRecurring),
-    [allExpenses]
-  );
-
-  const stats = useMemo(() => {
-    if (!filteredExpenses.length) return { total: 0, avgMonthly: 0, months: 0 };
-    const total = filteredExpenses.reduce((s, e) => s + e.amount, 0);
-    const months = new Set(filteredExpenses.map((e) => e.month)).size;
-    return { total, avgMonthly: months > 0 ? total / months : 0, months };
-  }, [filteredExpenses]);
-
-  const handleEdit = (expense: Expense) => { setEditingExpense(expense); setPrefilledDate(undefined); setIsFormOpen(true); };
-  const handleAddNew = () => { setEditingExpense(null); setPrefilledDate(undefined); setIsFormOpen(true); };
+  const handleEdit = (expense: Expense) => {
+    setEditingExpense(expense);
+    setPrefilledDate(undefined);
+    setIsFormOpen(true);
+  };
+  const handleAddNew = () => {
+    setEditingExpense(null);
+    setPrefilledDate(undefined);
+    setIsFormOpen(true);
+  };
   useRegisterQuickAdd(handleAddNew);
-  const handleAddForDate = (date: string) => { setEditingExpense(null); setPrefilledDate(date); setIsFormOpen(true); };
-  const handleCloseForm = () => { setIsFormOpen(false); setEditingExpense(null); setPrefilledDate(undefined); };
+  const handleAddForDate = (date: string) => {
+    setEditingExpense(null);
+    setPrefilledDate(date);
+    setIsFormOpen(true);
+  };
+  const handleCloseForm = () => {
+    setIsFormOpen(false);
+    setEditingExpense(null);
+    setPrefilledDate(undefined);
+  };
 
   const handleDeleteConfirm = async () => {
     if (!deletingId) return;
@@ -86,76 +115,127 @@ export function ExpensesPage() {
         title="Expenses"
         subtitle="Track and manage your family expenses"
         showMonthPicker={false}
-        actions={<Button onClick={handleAddNew} size="sm">+ Add Expense</Button>}
+        actions={
+          <Button onClick={handleAddNew} size="sm">
+            + Add Expense
+          </Button>
+        }
       />
 
-      {/* Data filters (owner, category, search) */}
       <ExpenseFilterBar />
 
-      {isError ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-6 py-8 text-center">
-          <p className="text-3xl mb-3">⚠️</p>
-          <p className="text-lg font-semibold text-red-700 mb-1">Failed to load expenses</p>
-          <p className="text-sm text-red-500">
-            {error instanceof Error ? error.message : "An unexpected error occurred. Please try again later."}
-          </p>
-        </div>
-      ) : isLoading ? (
+      {initialLoading ? (
         <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-3 gap-4">
-            {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+          <div className="grid grid-cols-4 gap-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-24 rounded-xl" />
+            ))}
           </div>
           <Skeleton className="h-72 w-full rounded-xl" />
-          {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)}
+          <Skeleton className="h-12 w-full rounded-xl" />
         </div>
-      ) : allExpenses.length === 0 ? (
-        <EmptyState title="No expenses found" description="Try adjusting your filters or add a new expense." icon="💸" />
       ) : (
         <>
-          {/* Summary stats — reflect period filter */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Summary stat cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            {/* Current month — primary hero card */}
+            <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-rose-500 to-rose-600 px-5 py-4 text-white shadow-lg shadow-rose-200">
+              <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-white/10" />
+              <div className="absolute -bottom-6 -right-6 h-32 w-32 rounded-full bg-white/10" />
+              <p className="text-xs font-semibold uppercase tracking-wide text-rose-100 mb-1">
+                This Month
+              </p>
+              <p className="text-3xl font-bold leading-none">
+                {listLoading ? "—" : formatCAD(monthTotal)}
+              </p>
+              <p className="text-xs text-rose-200 mt-1.5">
+                {listLoading
+                  ? "loading…"
+                  : `${monthExpenses.length} transaction${monthExpenses.length !== 1 ? "s" : ""}`}
+              </p>
+            </div>
+
             <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
-              <p className="text-xs text-slate-400 font-medium uppercase tracking-wide mb-1">Total Spent</p>
-              <p className="text-2xl font-bold text-slate-800">{formatCAD(stats.total)}</p>
-              <p className="text-xs text-slate-400 mt-1">across {stats.months} month{stats.months !== 1 ? "s" : ""}</p>
+              <p className="text-xs text-slate-400 font-medium uppercase tracking-wide mb-1">
+                Total Spent
+              </p>
+              <p className="text-2xl font-bold text-slate-800">
+                {formatCAD(statsData?.grandTotal ?? 0)}
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                across {statsData?.monthlyTotals.length ?? 0} month
+                {(statsData?.monthlyTotals.length ?? 0) !== 1 ? "s" : ""}
+              </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
-              <p className="text-xs text-slate-400 font-medium uppercase tracking-wide mb-1">Avg / Month</p>
-              <p className="text-2xl font-bold text-slate-800">{formatCAD(stats.avgMonthly)}</p>
+              <p className="text-xs text-slate-400 font-medium uppercase tracking-wide mb-1">
+                Avg / Month
+              </p>
+              <p className="text-2xl font-bold text-slate-800">
+                {formatCAD(statsData?.avgMonthly ?? 0)}
+              </p>
               <p className="text-xs text-slate-400 mt-1">monthly average</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
-              <p className="text-xs text-slate-400 font-medium uppercase tracking-wide mb-1">Entries</p>
-              <p className="text-2xl font-bold text-slate-800">{filteredExpenses.length}</p>
-              <p className="text-xs text-slate-400 mt-1">total records</p>
+              <p className="text-xs text-slate-400 font-medium uppercase tracking-wide mb-1">
+                Family Support
+              </p>
+              <p className="text-2xl font-bold text-slate-800">
+                {formatCAD(statsData?.familySupportAvg ?? 0)}
+              </p>
+              <p className="text-xs text-slate-400 mt-1">avg / month</p>
             </div>
           </div>
 
-          {/* Recurring templates */}
-          {recurringExpenses.length > 0 && (
-            <RecurringExpenses
-              recurringExpenses={recurringExpenses}
-              allExpenses={allExpenses}
-              onEdit={handleEdit}
+          {/* Chart with built-in period selector */}
+          {statsData && (
+            <ExpenseChart
+              stats={statsData}
+              monthExpenses={monthExpenses}
+              period={period}
+              onPeriodChange={setPeriod}
+              activeCategoryId={filters.categoryId}
+              onCategoryClick={setCategoryFilter}
             />
           )}
 
-          {/* Chart with built-in period selector */}
-          <ExpenseChart
-            expenses={filteredExpenses}
-            allExpenses={allExpenses}
-            period={period}
-            onPeriodChange={setPeriod}
+          {/* Recurring expense templates */}
+          <RecurringExpenses
+            recurringExpenses={recurringExpenses}
+            allExpenses={monthExpenses}
+            onEdit={handleEdit}
           />
 
-          {/* Month-grouped list */}
-          <ExpenseMonthGroup
-            expenses={filteredExpenses}
-            searchText={filters.searchText}
-            onEdit={handleEdit}
-            onDelete={(id) => setDeletingId(id)}
-            onAddForDate={handleAddForDate}
-          />
+          {/* Month-by-month list with MonthNavigator */}
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold text-slate-700">
+                Transactions
+              </p>
+              <MonthNavigator
+                selectedMonth={selectedMonth}
+                earliestMonth={statsData?.earliestMonth ?? null}
+                onChange={setSelectedMonth}
+              />
+            </div>
+            {listLoading ? (
+              <Skeleton className="h-24 w-full rounded-xl" />
+            ) : monthExpenses.length === 0 ? (
+              <EmptyState
+                title="No expenses this month"
+                description="Add expense entries or navigate to another month."
+                icon="💸"
+              />
+            ) : (
+              <ExpenseMonthGroup
+                expenses={monthExpenses}
+                searchText={filters.searchText}
+                onEdit={handleEdit}
+                onDelete={(id) => setDeletingId(id)}
+                onAddForDate={handleAddForDate}
+              />
+            )}
+          </div>
         </>
       )}
 

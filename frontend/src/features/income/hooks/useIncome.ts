@@ -23,6 +23,7 @@ export function useIncomeStats(from?: string, to?: string, owner?: Owner | "all"
   return useQuery({
     queryKey: QUERY_KEYS.incomeStats(from, to, owner, type),
     queryFn: () => getIncomeStats(from, to, owner, type),
+    placeholderData: (prev) => prev,
   });
 }
 

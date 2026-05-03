@@ -4,6 +4,7 @@ import type { Owner } from "@/lib/constants/enums";
 import {
   getExpenses,
   getExpenseStats,
+  getRecurringExpenses,
   createExpense,
   updateExpense,
   deleteExpense,
@@ -22,6 +23,15 @@ export function useExpenseStats(from?: string, to?: string, owner?: Owner | "all
   return useQuery({
     queryKey: QUERY_KEYS.expenseStats(from, to, ownerParam),
     queryFn: () => getExpenseStats(from, to, ownerParam),
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useRecurringExpenses() {
+  return useQuery({
+    queryKey: QUERY_KEYS.expensesRecurring(),
+    queryFn: getRecurringExpenses,
+    staleTime: 1000 * 60 * 5,
   });
 }
 
