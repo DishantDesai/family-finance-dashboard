@@ -18,15 +18,13 @@ interface UnbudgetedCategory {
 interface CategoryBudgetGridProps {
   budgetStatuses: BudgetStatus[];
   unbudgetedCategories: UnbudgetedCategory[];
-  month: string;
 }
 
 interface SetBudgetCardProps {
   category: UnbudgetedCategory;
-  month: string;
 }
 
-function SetBudgetCard({ category, month }: SetBudgetCardProps) {
+function SetBudgetCard({ category }: SetBudgetCardProps) {
   const { upsertMutation } = useBudgetMutation();
   const [isOpen, setIsOpen] = useState(false);
   const [value, setValue] = useState("");
@@ -40,7 +38,6 @@ function SetBudgetCard({ category, month }: SetBudgetCardProps) {
     try {
       await upsertMutation.mutateAsync({
         categoryId: category._id,
-        month,
         budgetAmount: amount,
       });
       toast.success("Budget set.");
@@ -90,15 +87,14 @@ function SetBudgetCard({ category, month }: SetBudgetCardProps) {
 export function CategoryBudgetGrid({
   budgetStatuses,
   unbudgetedCategories,
-  month,
 }: CategoryBudgetGridProps) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
       {budgetStatuses.map((bs) => (
-        <CategoryBudgetCard key={bs._id} budgetStatus={bs} month={month} />
+        <CategoryBudgetCard key={bs._id} budgetStatus={bs} />
       ))}
       {unbudgetedCategories.map((cat) => (
-        <SetBudgetCard key={cat._id} category={cat} month={month} />
+        <SetBudgetCard key={cat._id} category={cat} />
       ))}
     </div>
   );

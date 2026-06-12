@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import { useRegisterQuickAdd } from "@/lib/context/QuickAddContext";
 import { PageHeader } from "@/layout/PageHeader";
 import { Button } from "@/shared/atoms/Button/Button";
@@ -18,55 +19,112 @@ import {
   useRecurringExpenses,
 } from "./hooks/useExpenses";
 import { useExpenseFilters } from "./hooks/useExpenseFilters";
-import { ExpenseFilterBar } from "./components/organisms/ExpenseFilterBar";
-import { ExpenseChart } from "./components/organisms/ExpenseChart";
-import { ExpenseMonthGroup } from "./components/organisms/ExpenseMonthGroup";
-import { ExpenseForm } from "./components/organisms/ExpenseForm";
+import {
+  useIncome,
+  useIncomeStats,
+  useIncomeMutation,
+} from "@/features/income/hooks/useIncome";
+import { TransactionFilterBar } from "./components/organisms/TransactionFilterBar";
+import { TransactionsChart } from "./components/organisms/TransactionsChart";
+import {
+  TransactionMonthGroup,
+  type TransactionView,
+} from "./components/organisms/TransactionMonthGroup";
+import { TransactionViewToggle } from "./components/organisms/TransactionViewToggle";
+import {
+  TransactionForm,
+  type TransactionKind,
+} from "./components/organisms/TransactionForm";
 import { RecurringExpenses } from "./components/organisms/RecurringExpenses";
 import type { Expense } from "./types/expense.types";
+import type { Income } from "@/features/income/types/income.types";
+import type { Owner, IncomeType } from "@/lib/constants/enums";
 
 export function ExpensesPage() {
   const { filters, setCategoryFilter } = useExpenseFilters();
   const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthKey());
+  const [view, setView] = useState<TransactionView>("all");
+  const [chartTab, setChartTab] = useState<"expense" | "income">("expense");
+
+  // Local income filters (page-scoped — not in Redux to keep slice surface stable)
+  const [incomeOwner, setIncomeOwner] = useState<Owner | "all">("all");
+  const [incomeType, setIncomeType] = useState<IncomeType | "all">("all");
 
   const range = useMemo(() => getPeriodRange(period), [period]);
 
-  // Query 1: selected month's expenses for the list + donut
-  const { data: monthExpenses = [], isLoading: listLoading } = useExpenses(
+  // Expense queries
+  const { data: monthExpenses = [], isLoading: expListLoading } = useExpenses(
     selectedMonth,
     filters.owner,
     filters.categoryId,
   );
-
-  // Query 2: stats + chart data for the selected period
-  const { data: statsData, isLoading: statsLoading } = useExpenseStats(
+  const { data: expStatsData, isLoading: expStatsLoading } = useExpenseStats(
     range?.from,
     range?.to,
     filters.owner,
   );
 
-  // Query 3: recurring expense templates
+  // Income queries — same selected month, page-scoped filters
+  const { data: monthIncome = [], isLoading: incListLoading } = useIncome(
+    selectedMonth,
+    incomeOwner,
+    incomeType,
+  );
+  const { data: incStatsData, isLoading: incStatsLoading } = useIncomeStats(
+    range?.from,
+    range?.to,
+    incomeOwner,
+    incomeType,
+  );
+
+  // Recurring (expense-only)
   const { data: recurringExpenses = [] } = useRecurringExpenses();
 
-  const initialLoading = statsLoading && !statsData;
+  const initialLoading =
+    (expStatsLoading && !expStatsData) || (incStatsLoading && !incStatsData);
+  const listLoading = expListLoading || incListLoading;
 
-  const { deleteMutation } = useExpensesMutation();
+  const { deleteMutation: expenseDelete } = useExpensesMutation();
+  const { deleteMutation: incomeDelete } = useIncomeMutation();
 
+  // Form state
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  const [editingIncome, setEditingIncome] = useState<Income | null>(null);
+  const [formInitialKind, setFormInitialKind] =
+    useState<TransactionKind>("expense");
   const [prefilledDate, setPrefilledDate] = useState<string | undefined>(
     undefined,
   );
-  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const monthTotal = useMemo(
+  // Delete state — discriminated by kind
+  const [deleting, setDeleting] = useState<{
+    kind: "expense" | "income";
+    id: string;
+  } | null>(null);
+
+  // ─── Metric cards ──────────────────────────────────────────────────────────
+  const expenseMonthTotal = useMemo(
     () =>
       monthExpenses
         .filter((e) => !e.categoryId.excludeFromTotals)
         .reduce((sum, e) => sum + e.amount, 0),
     [monthExpenses],
   );
+  const incomeMonthTotal = useMemo(
+    () => monthIncome.reduce((s, i) => s + i.amount, 0),
+    [monthIncome],
+  );
+  const familySupport = useMemo(
+    () =>
+      monthExpenses
+        .filter((e) => e.categoryId.name === "Family Support")
+        .reduce((s, e) => s + e.amount, 0),
+    [monthExpenses],
+  );
+  const carryForward = incomeMonthTotal - expenseMonthTotal - familySupport;
+  const carrySurplus = carryForward >= 0;
 
   const noteSuggestions = useMemo(() => {
     const notes = monthExpenses
@@ -75,59 +133,79 @@ export function ExpensesPage() {
     return [...new Set(notes)].sort();
   }, [monthExpenses]);
 
-  const handleEdit = (expense: Expense) => {
+  // ─── Handlers ──────────────────────────────────────────────────────────────
+  const handleEditExpense = (expense: Expense) => {
     setEditingExpense(expense);
+    setEditingIncome(null);
+    setPrefilledDate(undefined);
+    setIsFormOpen(true);
+  };
+  const handleEditIncome = (income: Income) => {
+    setEditingIncome(income);
+    setEditingExpense(null);
     setPrefilledDate(undefined);
     setIsFormOpen(true);
   };
   const handleAddNew = () => {
     setEditingExpense(null);
+    setEditingIncome(null);
     setPrefilledDate(undefined);
+    // Default the form kind based on view
+    setFormInitialKind(view === "income" ? "income" : "expense");
     setIsFormOpen(true);
   };
   useRegisterQuickAdd(handleAddNew);
+
   const handleAddForDate = (date: string) => {
     setEditingExpense(null);
+    setEditingIncome(null);
     setPrefilledDate(date);
+    setFormInitialKind(view === "income" ? "income" : "expense");
     setIsFormOpen(true);
   };
   const handleCloseForm = () => {
     setIsFormOpen(false);
     setEditingExpense(null);
+    setEditingIncome(null);
     setPrefilledDate(undefined);
   };
 
   const handleDeleteConfirm = async () => {
-    if (!deletingId) return;
+    if (!deleting) return;
     try {
-      await deleteMutation.mutateAsync(deletingId);
-      toast.success("Expense deleted.");
+      if (deleting.kind === "expense") {
+        await expenseDelete.mutateAsync(deleting.id);
+        toast.success("Expense deleted.");
+      } else {
+        await incomeDelete.mutateAsync(deleting.id);
+        toast.success("Income entry deleted.");
+      }
     } catch {
-      toast.error("Failed to delete expense.");
+      toast.error("Failed to delete.");
     } finally {
-      setDeletingId(null);
+      setDeleting(null);
     }
   };
+
+  const isEmpty = monthExpenses.length === 0 && monthIncome.length === 0;
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Expenses"
-        subtitle="Track and manage your family expenses"
+        title="Transactions"
+        subtitle="Track your family's income and expenses"
         showMonthPicker={false}
         actions={
           <Button onClick={handleAddNew} size="sm">
-            + Add Expense
+            + Add
           </Button>
         }
       />
 
-      <ExpenseFilterBar />
-
       {initialLoading ? (
         <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-4 gap-4">
-            {Array.from({ length: 4 }).map((_, i) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-xl" />
             ))}
           </div>
@@ -136,102 +214,173 @@ export function ExpensesPage() {
         </div>
       ) : (
         <>
-          {/* Summary stat cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            {/* Current month — primary hero card */}
-            <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-rose-500 to-rose-600 px-5 py-4 text-white shadow-lg shadow-rose-200">
+          {/* ── Metric cards (6) ────────────────────────────────────────────── */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            {/* This Month — expense hero */}
+            <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-rose-500 to-rose-600 px-5 py-4 text-white shadow-lg shadow-rose-200/60">
               <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-white/10" />
               <div className="absolute -bottom-6 -right-6 h-32 w-32 rounded-full bg-white/10" />
-              <p className="text-xs font-semibold uppercase tracking-wide text-rose-100 mb-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-100 mb-1">
                 This Month
               </p>
-              <p className="text-3xl font-bold leading-none">
-                {listLoading ? "—" : formatCAD(monthTotal)}
+              <p className="text-2xl font-bold leading-none tabular-nums">
+                {expListLoading ? "—" : formatCAD(expenseMonthTotal)}
               </p>
-              <p className="text-xs text-rose-200 mt-1.5">
-                {listLoading
+              <p className="text-[11px] text-rose-200 mt-1.5">
+                {expListLoading
                   ? "loading…"
-                  : `${monthExpenses.length} transaction${monthExpenses.length !== 1 ? "s" : ""}`}
+                  : `${monthExpenses.length} expense${monthExpenses.length !== 1 ? "s" : ""}`}
               </p>
             </div>
 
+            {/* Income This Month — emerald hero */}
+            <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 px-5 py-4 text-white shadow-lg shadow-emerald-200/60">
+              <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-white/10" />
+              <div className="absolute -bottom-6 -right-6 h-32 w-32 rounded-full bg-white/10" />
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-100 mb-1">
+                Income This Month
+              </p>
+              <p className="text-2xl font-bold leading-none tabular-nums">
+                {incListLoading ? "—" : formatCAD(incomeMonthTotal)}
+              </p>
+              <p className="text-[11px] text-emerald-100/80 mt-1.5">
+                {incListLoading
+                  ? "loading…"
+                  : `${monthIncome.length} entr${monthIncome.length !== 1 ? "ies" : "y"}`}
+              </p>
+            </div>
+
+            {/* Carry Forward — dynamic */}
+            <motion.div
+              key={carrySurplus ? "surplus" : "deficit"}
+              initial={{ scale: 0.97, opacity: 0.7 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 300, damping: 22 }}
+              className={[
+                "relative overflow-hidden rounded-xl px-5 py-4 text-white shadow-lg",
+                carrySurplus
+                  ? "bg-gradient-to-br from-emerald-400 to-teal-600 shadow-emerald-200/60"
+                  : "bg-gradient-to-br from-amber-400 to-orange-600 shadow-amber-200/60",
+              ].join(" ")}
+            >
+              <div className="absolute -right-4 -top-4 h-20 w-20 rounded-full bg-white/10" />
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-white/90 mb-1">
+                Carry Forward
+              </p>
+              <p className="text-2xl font-bold leading-none tabular-nums">
+                {formatCAD(Math.abs(carryForward))}
+              </p>
+              <p className="text-[11px] text-white/80 mt-1.5">
+                {carrySurplus ? "↑ surplus" : "↓ deficit"}
+                <span className="text-white/60">
+                  {" · "}
+                  {formatCAD(incomeMonthTotal)} − {formatCAD(expenseMonthTotal)}{" "}
+                  - {formatCAD(familySupport)}
+                </span>
+              </p>
+            </motion.div>
+
+            {/* Total Spent (period) */}
             <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
-              <p className="text-xs text-slate-400 font-medium uppercase tracking-wide mb-1">
+              <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wide mb-1">
                 Total Spent
               </p>
-              <p className="text-2xl font-bold text-slate-800">
-                {formatCAD(statsData?.grandTotal ?? 0)}
+              <p className="text-xl font-bold text-slate-800 tabular-nums">
+                {formatCAD(expStatsData?.grandTotal ?? 0)}
               </p>
-              <p className="text-xs text-slate-400 mt-1">
-                across {statsData?.monthlyTotals.length ?? 0} month
-                {(statsData?.monthlyTotals.length ?? 0) !== 1 ? "s" : ""}
+              <p className="text-[11px] text-slate-400 mt-1">
+                {expStatsData?.monthlyTotals.length ?? 0} mo
               </p>
             </div>
+
+            {/* Avg / Month */}
             <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
-              <p className="text-xs text-slate-400 font-medium uppercase tracking-wide mb-1">
+              <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wide mb-1">
                 Avg / Month
               </p>
-              <p className="text-2xl font-bold text-slate-800">
-                {formatCAD(statsData?.avgMonthly ?? 0)}
+              <p className="text-xl font-bold text-slate-800 tabular-nums">
+                {formatCAD(expStatsData?.avgMonthly ?? 0)}
               </p>
-              <p className="text-xs text-slate-400 mt-1">monthly average</p>
+              <p className="text-[11px] text-slate-400 mt-1">monthly avg</p>
             </div>
+
+            {/* Family Support */}
             <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
-              <p className="text-xs text-slate-400 font-medium uppercase tracking-wide mb-1">
+              <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wide mb-1">
                 Family Support
               </p>
-              <p className="text-2xl font-bold text-slate-800">
-                {formatCAD(statsData?.familySupportAvg ?? 0)}
+              <p className="text-xl font-bold text-slate-800 tabular-nums">
+                {formatCAD(expStatsData?.familySupportAvg ?? 0)}
               </p>
-              <p className="text-xs text-slate-400 mt-1">avg / month</p>
+              <p className="text-[11px] text-slate-400 mt-1">avg / month</p>
             </div>
           </div>
 
-          {/* Chart with built-in period selector */}
-          {statsData && (
-            <ExpenseChart
-              stats={statsData}
-              monthExpenses={monthExpenses}
-              period={period}
-              onPeriodChange={setPeriod}
-              activeCategoryId={filters.categoryId}
-              onCategoryClick={setCategoryFilter}
-            />
-          )}
+          {/* ── Chart with tab toggle ──────────────────────────────────────── */}
+          <TransactionsChart
+            tab={chartTab}
+            onTabChange={setChartTab}
+            expenseStats={expStatsData}
+            incomeStats={incStatsData}
+            monthExpenses={monthExpenses}
+            period={period}
+            onPeriodChange={setPeriod}
+            activeCategoryId={filters.categoryId}
+            onCategoryClick={setCategoryFilter}
+          />
 
-          {/* Recurring expense templates */}
+          {/* ── Recurring (expense-only, unchanged) ────────────────────────── */}
           <RecurringExpenses
             recurringExpenses={recurringExpenses}
             allExpenses={monthExpenses}
-            onEdit={handleEdit}
+            onEdit={handleEditExpense}
           />
 
-          {/* Month-by-month list with MonthNavigator */}
+          {/* ── View toggle + filter bar ───────────────────────────────────── */}
           <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold text-slate-700">
-                Transactions
-              </p>
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <TransactionViewToggle
+                view={view}
+                onChange={setView}
+                counts={{
+                  all: monthExpenses.length + monthIncome.length,
+                  income: monthIncome.length,
+                  expense: monthExpenses.length,
+                }}
+              />
               <MonthNavigator
                 selectedMonth={selectedMonth}
-                earliestMonth={statsData?.earliestMonth ?? null}
+                earliestMonth={expStatsData?.earliestMonth ?? null}
                 onChange={setSelectedMonth}
               />
             </div>
+
+            <TransactionFilterBar
+              view={view}
+              incomeOwner={incomeOwner}
+              onIncomeOwnerChange={setIncomeOwner}
+              incomeType={incomeType}
+              onIncomeTypeChange={setIncomeType}
+            />
+
             {listLoading ? (
               <Skeleton className="h-24 w-full rounded-xl" />
-            ) : monthExpenses.length === 0 ? (
+            ) : isEmpty ? (
               <EmptyState
-                title="No expenses this month"
-                description="Add expense entries or navigate to another month."
-                icon="💸"
+                title="No transactions this month"
+                description="Add an entry or navigate to another month."
+                icon="🧾"
               />
             ) : (
-              <ExpenseMonthGroup
+              <TransactionMonthGroup
                 expenses={monthExpenses}
+                income={monthIncome}
+                view={view}
                 searchText={filters.searchText}
-                onEdit={handleEdit}
-                onDelete={(id) => setDeletingId(id)}
+                onEditExpense={handleEditExpense}
+                onDeleteExpense={(id) => setDeleting({ kind: "expense", id })}
+                onEditIncome={handleEditIncome}
+                onDeleteIncome={(id) => setDeleting({ kind: "income", id })}
                 onAddForDate={handleAddForDate}
               />
             )}
@@ -239,21 +388,27 @@ export function ExpensesPage() {
         </>
       )}
 
-      <ExpenseForm
+      <TransactionForm
         open={isFormOpen}
         onClose={handleCloseForm}
         expense={editingExpense}
+        income={editingIncome}
+        initialKind={formInitialKind}
         initialDate={prefilledDate}
         noteSuggestions={noteSuggestions}
       />
 
       <ConfirmDialog
-        open={Boolean(deletingId)}
-        title="Delete Expense"
-        message="Are you sure you want to delete this expense? This action cannot be undone."
+        open={Boolean(deleting)}
+        title={deleting?.kind === "income" ? "Delete Income" : "Delete Expense"}
+        message={
+          deleting?.kind === "income"
+            ? "Are you sure you want to delete this income entry? This action cannot be undone."
+            : "Are you sure you want to delete this expense? This action cannot be undone."
+        }
         onConfirm={handleDeleteConfirm}
-        onCancel={() => setDeletingId(null)}
-        loading={deleteMutation.isPending}
+        onCancel={() => setDeleting(null)}
+        loading={expenseDelete.isPending || incomeDelete.isPending}
       />
     </div>
   );

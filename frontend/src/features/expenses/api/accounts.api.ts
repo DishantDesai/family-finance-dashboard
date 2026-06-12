@@ -29,9 +29,57 @@ export async function deleteAccount(id: string): Promise<void> {
   await apiClient.delete(`/accounts/${id}`);
 }
 
-export async function getAccountSummary(id: string, month?: string): Promise<AccountSummary> {
-  const params: Record<string, string> = {};
-  if (month) params.month = month;
+export type SummaryParams =
+  | { month: string; months?: never }
+  | { months: string; month?: never }
+  | Record<string, never>;
+
+export async function getAccountSummary(id: string, params: SummaryParams = {}): Promise<AccountSummary> {
   const res = await apiClient.get<{ data: AccountSummary }>(`/accounts/${id}/summary`, { params });
+  return res.data.data;
+}
+
+export interface CategoryBreakdownItem {
+  _id: string;
+  name: string;
+  emoji: string;
+  color: string;
+  amount: number;
+  count: number;
+}
+
+export interface IncomeBreakdownItem {
+  source: string;
+  type: string;
+  amount: number;
+  count: number;
+}
+
+export interface DailyTotal {
+  date: string;
+  expenses: number;
+  income: number;
+}
+
+export interface AccountBreakdown {
+  summary: { totalExpenses: number; totalIncome: number; remaining: number };
+  categoryBreakdown: CategoryBreakdownItem[];
+  incomeBreakdown: IncomeBreakdownItem[];
+  dailyTotals: DailyTotal[];
+}
+
+export type BreakdownParams =
+  | { month: string }
+  | { months: string }
+  | Record<string, never>;
+
+export async function getAccountBreakdown(
+  id: string,
+  params: BreakdownParams
+): Promise<AccountBreakdown> {
+  const res = await apiClient.get<{ data: AccountBreakdown }>(
+    `/accounts/${id}/breakdown`,
+    { params }
+  );
   return res.data.data;
 }

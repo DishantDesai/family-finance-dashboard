@@ -4,18 +4,28 @@ import { AlertBanner } from "@/shared/molecules/AlertBanner/AlertBanner";
 import { apiClient } from "@/lib/api/client";
 import { formatCAD } from "@/lib/helpers/currency";
 
-interface MonthlyBudgetStatus {
+interface MonthlyCap {
+  _id: string;
   totalBudget: number;
-  totalActual: number;
-  isOverBudget: boolean;
-  isNearBudget: boolean;
-  utilizationPct: number;
+  notes?: string;
 }
 
-async function fetchBudgetStatus(month: string): Promise<MonthlyBudgetStatus> {
-  const res = await apiClient.get<{ data: MonthlyBudgetStatus }>("/budgets/monthly", {
-    params: { month },
-  });
+interface MonthlyTotalsResponse {
+  grandTotal: number;
+}
+
+async function fetchMonthlyCap(): Promise<MonthlyCap | null> {
+  const res = await apiClient.get<{ data: MonthlyCap | null }>(
+    "/budgets/monthly"
+  );
+  return res.data.data;
+}
+
+async function fetchMonthlyTotals(month: string): Promise<MonthlyTotalsResponse> {
+  const res = await apiClient.get<{ data: MonthlyTotalsResponse }>(
+    "/expenses/monthly-totals",
+    { params: { month } }
+  );
   return res.data.data;
 }
 
@@ -24,28 +34,37 @@ interface BudgetAlertBannerProps {
 }
 
 export function BudgetAlertBanner({ month }: BudgetAlertBannerProps) {
-  const { data } = useQuery({
-    queryKey: QUERY_KEYS.monthlyBudget(month),
-    queryFn: () => fetchBudgetStatus(month),
+  const { data: cap } = useQuery({
+    queryKey: QUERY_KEYS.monthlyBudget(),
+    queryFn: fetchMonthlyCap,
+  });
+  const { data: totals } = useQuery({
+    queryKey: QUERY_KEYS.expensesMonthlyTotals(month),
+    queryFn: () => fetchMonthlyTotals(month),
     enabled: Boolean(month),
   });
 
-  if (!data) return null;
+  if (!cap || cap.totalBudget <= 0 || !totals) return null;
 
-  if (data.isOverBudget) {
+  const totalActual = totals.grandTotal ?? 0;
+  const utilizationPct = (totalActual / cap.totalBudget) * 100;
+  const isOverBudget = utilizationPct >= 100;
+  const isNearBudget = utilizationPct >= 85 && utilizationPct < 100;
+
+  if (isOverBudget) {
     return (
       <AlertBanner
         variant="danger"
-        message={`You've exceeded your monthly budget of ${formatCAD(data.totalBudget)}. Total spent: ${formatCAD(data.totalActual)}.`}
+        message={`You've exceeded your monthly budget of ${formatCAD(cap.totalBudget)}. Total spent: ${formatCAD(totalActual)}.`}
       />
     );
   }
 
-  if (data.isNearBudget) {
+  if (isNearBudget) {
     return (
       <AlertBanner
         variant="warning"
-        message={`You're approaching your monthly budget limit. Spent ${formatCAD(data.totalActual)} of ${formatCAD(data.totalBudget)} (${Math.round(data.utilizationPct)}%).`}
+        message={`You're approaching your monthly budget limit. Spent ${formatCAD(totalActual)} of ${formatCAD(cap.totalBudget)} (${Math.round(utilizationPct)}%).`}
       />
     );
   }

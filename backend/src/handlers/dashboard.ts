@@ -58,7 +58,7 @@ export async function getSummary(event: APIGatewayProxyEventV2) {
         { $replaceRoot: { newRoot: "$latest" } },
       ]),
       Goal.find({ status: "active" }).lean(),
-      MonthlyBudget.findOne({ month }).lean(),
+      MonthlyBudget.findOne({ singleton: "primary" }).lean(),
       Income.aggregate([
         { $match: { month: prevMonth } },
         { $group: { _id: null, total: { $sum: "$amount" } } },

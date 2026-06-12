@@ -18,10 +18,9 @@ const statusToProgressColor = {
 
 interface CategoryBudgetCardProps {
   budgetStatus: BudgetStatus;
-  month: string;
 }
 
-export function CategoryBudgetCard({ budgetStatus, month }: CategoryBudgetCardProps) {
+export function CategoryBudgetCard({ budgetStatus }: CategoryBudgetCardProps) {
   const { upsertMutation } = useBudgetMutation();
   const [isEditing, setIsEditing] = useState(false);
   const [inputValue, setInputValue] = useState(String(budgetStatus.budgetAmount));
@@ -38,7 +37,6 @@ export function CategoryBudgetCard({ budgetStatus, month }: CategoryBudgetCardPr
     try {
       await upsertMutation.mutateAsync({
         categoryId: budgetStatus.categoryId._id,
-        month,
         budgetAmount: amount,
       });
       toast.success("Budget updated.");

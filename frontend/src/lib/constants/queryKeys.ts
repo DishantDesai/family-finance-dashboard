@@ -67,15 +67,19 @@ export const QUERY_KEYS = {
 
   goals: (status?: GoalStatus | "all") => ["goals", { status }] as const,
 
-  budgets: (month?: string) => ["budgets", { month }] as const,
+  budgets: () => ["budgets", "list"] as const,
   budgetStatus: (month: string) => ["budgets", "status", month] as const,
-  monthlyBudget: (month: string) => ["budgets", "monthly", month] as const,
+  monthlyBudget: () => ["budgets", "monthly"] as const,
+  budgetTrend: (months: number) => ["budgets", "trend", months] as const,
+  budgetOverspend: (months: number) => ["budgets", "overspend", months] as const,
 
   categories: () => ["categories"] as const,
 
   accounts: () => ["accounts"] as const,
   accountSummary: (id: string, month?: string) =>
     ["accounts", id, "summary", { month }] as const,
+  accountBreakdown: (id: string, params: Record<string, string>) =>
+    ["accounts", id, "breakdown", params] as const,
 
   aiInsightHistory: () => ["ai", "insights", "history"] as const,
   aiInsight: (month: string) => ["ai", "insights", month] as const,

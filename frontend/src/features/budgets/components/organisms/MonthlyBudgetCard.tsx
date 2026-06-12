@@ -5,14 +5,13 @@ import { Button } from "@/shared/atoms/Button/Button";
 import { Input } from "@/shared/atoms/Input/Input";
 import { AmountDisplay } from "@/shared/molecules/AmountDisplay/AmountDisplay";
 import { Skeleton } from "@/shared/atoms/Skeleton/Skeleton";
-import { useMonthlyBudget, useMonthlyBudgetMutation } from "../../hooks/useBudgets";
+import {
+  useMonthlyBudget,
+  useMonthlyBudgetMutation,
+} from "../../hooks/useBudgets";
 
-interface MonthlyBudgetCardProps {
-  month: string;
-}
-
-export function MonthlyBudgetCard({ month }: MonthlyBudgetCardProps) {
-  const { data: monthlyBudget, isLoading } = useMonthlyBudget(month);
+export function MonthlyBudgetCard() {
+  const { data: monthlyBudget, isLoading } = useMonthlyBudget();
   const mutation = useMonthlyBudgetMutation();
   const [inputValue, setInputValue] = useState("");
   const [isEditing, setIsEditing] = useState(false);
@@ -30,8 +29,8 @@ export function MonthlyBudgetCard({ month }: MonthlyBudgetCardProps) {
       return;
     }
     try {
-      await mutation.mutateAsync({ month, totalBudget: amount });
-      toast.success("Monthly budget updated.");
+      await mutation.mutateAsync({ totalBudget: amount });
+      toast.success("Monthly budget cap updated.");
       setIsEditing(false);
     } catch {
       toast.error("Failed to update budget.");
@@ -42,8 +41,12 @@ export function MonthlyBudgetCard({ month }: MonthlyBudgetCardProps) {
     <div className="bg-white rounded-xl border border-slate-200 p-6">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="text-base font-semibold text-slate-800">Monthly Budget</h3>
-          <p className="text-xs text-slate-500 mt-0.5">Total budget cap for this month</p>
+          <h3 className="text-base font-semibold text-slate-800">
+            Overall Budget Cap
+          </h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Permanent total spending limit (applies every month)
+          </p>
         </div>
         {!isEditing && (
           <Button variant="ghost" size="sm" onClick={() => setIsEditing(true)}>
@@ -58,7 +61,7 @@ export function MonthlyBudgetCard({ month }: MonthlyBudgetCardProps) {
         <div className="flex items-end gap-3">
           <div className="flex-1">
             <Input
-              label="Total Budget (CAD)"
+              label="Total Budget (₹)"
               type="number"
               step="0.01"
               min="0"
@@ -93,7 +96,9 @@ export function MonthlyBudgetCard({ month }: MonthlyBudgetCardProps) {
       )}
 
       {monthlyBudget?.notes && (
-        <p className="text-xs text-slate-400 mt-2 italic">{monthlyBudget.notes}</p>
+        <p className="text-xs text-slate-400 mt-2 italic">
+          {monthlyBudget.notes}
+        </p>
       )}
     </div>
   );

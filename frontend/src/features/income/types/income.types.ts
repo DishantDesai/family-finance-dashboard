@@ -1,3 +1,4 @@
+import type { PaymentAccount } from "@/features/expenses/types/account.types";
 import type { Owner, IncomeType } from "@/lib/constants/enums";
 
 export interface Income {
@@ -10,7 +11,7 @@ export interface Income {
   notes?: string;
   month: string;
   goalAllocation?: number;
-  accountId?: string | null;
+  accountId?: PaymentAccount | null;
 }
 
 export interface CreateIncomeDto {

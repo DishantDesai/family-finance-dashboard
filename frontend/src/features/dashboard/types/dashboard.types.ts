@@ -10,7 +10,6 @@ export interface KpiData {
 
 export interface MonthlyBudgetSummary {
   _id: string;
-  month: string;
   totalBudget: number;
   notes: string;
 }

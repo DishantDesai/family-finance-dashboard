@@ -6,7 +6,6 @@ import {
   Target,
   Wallet,
   Tag,
-  DollarSign,
   Sparkles,
   Landmark,
   ChevronLeft,
@@ -17,8 +16,7 @@ import { toggleSidebar } from "@/store/slices/uiSlice";
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/expenses", label: "Expenses", icon: CreditCard },
-  { to: "/income", label: "Income", icon: DollarSign },
+  { to: "/expenses", label: "Transactions", icon: CreditCard },
   { to: "/investments", label: "Investments", icon: TrendingUp },
   { to: "/goals", label: "Goals", icon: Target },
   { to: "/budgets", label: "Budgets", icon: Wallet },

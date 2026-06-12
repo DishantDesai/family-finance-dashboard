@@ -141,6 +141,13 @@ functions:
           path: /accounts/{id}/summary
           method: GET
 
+  getAccountBreakdown:
+    handler: src/handlers/accounts.getBreakdown
+    events:
+      - httpApi:
+          path: /accounts/{id}/breakdown
+          method: GET
+
   # ─── Income ──────────────────────────────────────────────────────────────
   getIncome:
     handler: src/handlers/income.getAll
@@ -264,6 +271,13 @@ functions:
           path: /budgets
           method: POST
 
+  updateBudget:
+    handler: src/handlers/budgets.update
+    events:
+      - httpApi:
+          path: /budgets/{id}
+          method: PUT
+
   deleteBudget:
     handler: src/handlers/budgets.remove
     events:
@@ -290,7 +304,21 @@ functions:
     events:
       - httpApi:
           path: /budgets/monthly
-          method: PUT
+          method: POST
+
+  getBudgetTrend:
+    handler: src/handlers/budgets.getTrend
+    events:
+      - httpApi:
+          path: /budgets/trend
+          method: GET
+
+  getBudgetOverspend:
+    handler: src/handlers/budgets.getOverspend
+    events:
+      - httpApi:
+          path: /budgets/overspend
+          method: GET
 
   # ─── Categories ──────────────────────────────────────────────────────────
   getCategories:

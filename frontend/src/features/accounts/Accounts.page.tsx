@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueries } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
   Plus,
@@ -8,28 +8,43 @@ import {
   ArrowUpRight,
   Scale,
   CreditCard,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  Zap,
 } from "lucide-react";
+import {
+  PieChart,
+  Pie,
+  Cell,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  RadialBarChart,
+  RadialBar,
+} from "recharts";
 import { PageHeader } from "@/layout/PageHeader";
 import { Button } from "@/shared/atoms/Button/Button";
 import { Spinner } from "@/shared/atoms/Spinner/Spinner";
 import { useAccounts, useAccountMutations } from "@/features/expenses/hooks/useAccounts";
 import { useAccountSummary } from "./hooks/useAccountSummary";
+import { useAccountBreakdown } from "./hooks/useAccountBreakdown";
 import { AccountCard } from "./components/organisms/AccountCard";
 import { AccountForm } from "./components/organisms/AccountForm";
 import { apiClient } from "@/lib/api/client";
 import { formatCAD } from "@/lib/helpers/currency";
+import { getAccountSummary } from "@/features/expenses/api/accounts.api";
+import { QUERY_KEYS } from "@/lib/constants/queryKeys";
 import type { PaymentAccount } from "@/features/expenses/types/account.types";
+import type { BreakdownParams, SummaryParams } from "@/features/expenses/api/accounts.api";
 
-// ─── Period helpers ──────────────────────────────────────────────────────────
+// ─── Types ────────────────────────────────────────────────────────────────────
 
-type Period = "month" | "3months" | "all";
-
-function getCurrentMonth(): string {
-  return new Date().toISOString().slice(0, 7);
-}
-
-
-// ─── Transaction row types ───────────────────────────────────────────────────
+type PeriodMode = "month" | "3months" | "all";
 
 interface ExpenseRow {
   _id: string;
@@ -51,7 +66,267 @@ interface IncomeRow {
   notes?: string;
 }
 
-// ─── Empty state ─────────────────────────────────────────────────────────────
+type UnifiedTx =
+  | (ExpenseRow & { _kind: "expense" })
+  | (IncomeRow & { _kind: "income" });
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function getCurrentMonth(): string {
+  return new Date().toISOString().slice(0, 7);
+}
+
+function addMonths(ym: string, n: number): string {
+  const [y, m] = ym.split("-").map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function formatMonthLabel(ym: string): string {
+  const [y, m] = ym.split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString("en-CA", {
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function formatDayLabel(dateStr: string): string {
+  const d = new Date(dateStr + "T00:00:00");
+  return d.toLocaleDateString("en-CA", { month: "short", day: "numeric" });
+}
+
+function buildSummaryParams(mode: PeriodMode, selectedMonth: string): SummaryParams {
+  if (mode === "month") return { month: selectedMonth };
+  if (mode === "3months") return { months: "3" };
+  return {};
+}
+
+function buildBreakdownParams(mode: PeriodMode, selectedMonth: string): BreakdownParams {
+  if (mode === "month") return { month: selectedMonth };
+  if (mode === "3months") return { months: "3" };
+  return {};
+}
+
+// ─── Period filter bar ────────────────────────────────────────────────────────
+
+function PeriodFilterBar({
+  mode,
+  selectedMonth,
+  onModeChange,
+  onMonthChange,
+}: {
+  mode: PeriodMode;
+  selectedMonth: string;
+  onModeChange: (m: PeriodMode) => void;
+  onMonthChange: (m: string) => void;
+}) {
+  const isCurrentMonth = selectedMonth >= getCurrentMonth();
+
+  return (
+    <div className="flex items-center gap-2 flex-wrap">
+      {/* Month navigator */}
+      <div className="flex items-center bg-white/80 backdrop-blur border border-slate-200/80 rounded-xl p-1 gap-0.5 shadow-sm">
+        <button
+          onClick={() => {
+            onMonthChange(addMonths(selectedMonth, -1));
+            onModeChange("month");
+          }}
+          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all"
+          aria-label="Previous month"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
+        </button>
+        <button
+          onClick={() => onModeChange("month")}
+          className={[
+            "px-3 py-1 rounded-lg text-sm font-medium transition-all whitespace-nowrap",
+            mode === "month"
+              ? "bg-indigo-600 text-white shadow-sm"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100",
+          ].join(" ")}
+        >
+          {formatMonthLabel(selectedMonth)}
+        </button>
+        <button
+          onClick={() => {
+            if (!isCurrentMonth) {
+              onMonthChange(addMonths(selectedMonth, 1));
+              onModeChange("month");
+            }
+          }}
+          disabled={isCurrentMonth}
+          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+          aria-label="Next month"
+        >
+          <ChevronRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      {(["3months", "all"] as const).map((m) => (
+        <button
+          key={m}
+          onClick={() => onModeChange(m)}
+          className={[
+            "px-3 py-1.5 rounded-xl text-xs font-medium transition-all border",
+            mode === m
+              ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+              : "bg-white/80 text-slate-600 border-slate-200/80 hover:bg-slate-50 hover:border-slate-300",
+          ].join(" ")}
+        >
+          {m === "3months" ? "3 Months" : "All Time"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ─── Spending power banner ────────────────────────────────────────────────────
+
+function SpendingPowerBanner({
+  totalIncome,
+  totalExpenses,
+  isLoading,
+  periodLabel,
+}: {
+  totalIncome: number;
+  totalExpenses: number;
+  isLoading: boolean;
+  periodLabel: string;
+}) {
+  const available = totalIncome - totalExpenses;
+  const spentPct =
+    totalIncome > 0 ? Math.min(100, Math.round((totalExpenses / totalIncome) * 100)) : 0;
+  const availablePct = 100 - spentPct;
+
+  const gaugeData = [
+    { name: "Available", value: availablePct, fill: "#10b981" },
+    { name: "Spent", value: spentPct, fill: "#f43f5e" },
+  ];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="mb-6 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 p-5 text-white shadow-[0_8px_32px_-8px_rgba(79,70,229,0.5)] overflow-hidden relative"
+    >
+      {/* Background decoration */}
+      <div className="absolute right-0 top-0 w-64 h-full opacity-10 pointer-events-none">
+        <div className="absolute right-8 top-4 w-40 h-40 rounded-full border-[24px] border-white" />
+        <div className="absolute right-0 bottom-0 w-28 h-28 rounded-full border-[16px] border-white" />
+      </div>
+
+      <div className="relative flex flex-col sm:flex-row sm:items-center gap-6">
+        {/* Left: title + numbers */}
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-1">
+            <Zap className="h-4 w-4 text-indigo-200" />
+            <p className="text-xs font-semibold text-indigo-200 uppercase tracking-wider">
+              Spending Power · {periodLabel}
+            </p>
+          </div>
+          {isLoading ? (
+            <div className="h-9 w-36 bg-white/20 rounded-lg animate-pulse mt-2" />
+          ) : (
+            <p className="text-3xl font-bold tracking-tight">
+              {formatCAD(available)}
+            </p>
+          )}
+          <p className="text-xs text-indigo-200 mt-1">Available balance</p>
+
+          <div className="mt-4 grid grid-cols-2 gap-4 max-w-xs">
+            <div>
+              <p className="text-[11px] text-indigo-300 uppercase tracking-wide mb-0.5">Income</p>
+              {isLoading ? (
+                <div className="h-5 w-20 bg-white/20 rounded animate-pulse" />
+              ) : (
+                <p className="text-sm font-semibold text-emerald-300">{formatCAD(totalIncome)}</p>
+              )}
+            </div>
+            <div>
+              <p className="text-[11px] text-indigo-300 uppercase tracking-wide mb-0.5">Spent</p>
+              {isLoading ? (
+                <div className="h-5 w-20 bg-white/20 rounded animate-pulse" />
+              ) : (
+                <p className="text-sm font-semibold text-rose-300">{formatCAD(totalExpenses)}</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Right: radial gauge */}
+        <div className="flex flex-col items-center">
+          <div className="relative">
+            <RadialBarChart
+              width={120}
+              height={120}
+              cx={60}
+              cy={60}
+              innerRadius={38}
+              outerRadius={52}
+              data={gaugeData}
+              startAngle={90}
+              endAngle={-270}
+            >
+              <RadialBar dataKey="value" cornerRadius={4} background={{ fill: "rgba(255,255,255,0.1)" }} />
+            </RadialBarChart>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              {isLoading ? (
+                <div className="h-6 w-10 bg-white/20 rounded animate-pulse" />
+              ) : (
+                <>
+                  <span className="text-xl font-bold">{availablePct}%</span>
+                  <span className="text-[10px] text-indigo-200">free</span>
+                </>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-3 mt-1">
+            <span className="flex items-center gap-1 text-[10px] text-indigo-200">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" /> Available
+            </span>
+            <span className="flex items-center gap-1 text-[10px] text-indigo-200">
+              <span className="w-2 h-2 rounded-full bg-rose-400 inline-block" /> Spent
+            </span>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+// ─── Bar tooltip ──────────────────────────────────────────────────────────────
+
+function BarTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: { value: number; fill: string; name: string }[];
+  label?: string;
+}) {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="bg-white/90 backdrop-blur border border-slate-200 rounded-xl shadow-lg px-3 py-2 text-xs">
+      <p className="font-semibold text-slate-700 mb-1">
+        {label ? formatDayLabel(label) : ""}
+      </p>
+      {payload.map((p) => (
+        <div key={p.name} className="flex items-center gap-1.5">
+          <span
+            className="w-2 h-2 rounded-full inline-block"
+            style={{ backgroundColor: p.fill }}
+          />
+          <span className="text-slate-600 capitalize">{p.name}:</span>
+          <span className="font-medium text-slate-800">{formatCAD(p.value)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── Empty state ──────────────────────────────────────────────────────────────
 
 function EmptyState({ onAdd }: { onAdd: () => void }) {
   return (
@@ -78,306 +353,436 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
   );
 }
 
-// ─── Detail Panel ────────────────────────────────────────────────────────────
+// ─── Donut chart center label ─────────────────────────────────────────────────
+
+function DonutCenterLabel({
+  pct,
+  hasIncome,
+  hasExpenses,
+}: {
+  pct: number;
+  hasIncome: boolean;
+  hasExpenses: boolean;
+}) {
+  if (!hasIncome && !hasExpenses) {
+    return (
+      <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle">
+        <tspan x="50%" fontSize={12} fill="#94a3b8">No data</tspan>
+      </text>
+    );
+  }
+  if (!hasIncome) {
+    return (
+      <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle">
+        <tspan x="50%" dy="-0.3em" fontSize={10} fill="#f43f5e" fontWeight={600}>Spend</tspan>
+        <tspan x="50%" dy="1.3em" fontSize={10} fill="#94a3b8">only</tspan>
+      </text>
+    );
+  }
+  return (
+    <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle">
+      <tspan x="50%" dy="-0.3em" fontSize={22} fontWeight={700} fill="#1e293b">
+        {pct}%
+      </tspan>
+      <tspan x="50%" dy="1.4em" fontSize={10} fill="#94a3b8">
+        spent
+      </tspan>
+    </text>
+  );
+}
+
+// ─── Detail panel ─────────────────────────────────────────────────────────────
 
 function DetailPanel({
   account,
+  mode,
+  selectedMonth,
   onClose,
 }: {
   account: PaymentAccount;
+  mode: PeriodMode;
+  selectedMonth: string;
   onClose: () => void;
 }) {
-  const [period, setPeriod] = useState<Period>("month");
-  const [tab, setTab] = useState<"expenses" | "income">("expenses");
+  const breakdownParams = buildBreakdownParams(mode, selectedMonth);
 
-  const monthParam = period === "month" ? getCurrentMonth() : undefined;
-
-  const { data: summary, isLoading: summaryLoading } = useAccountSummary(
+  const { data: breakdown, isLoading: breakdownLoading } = useAccountBreakdown(
     account._id,
-    monthParam
+    breakdownParams
   );
 
-  // Fetch transactions by accountId
-  const { data: expenses = [], isLoading: expensesLoading } = useQuery({
-    queryKey: ["expenses", { accountId: account._id, month: monthParam }],
+  const txParams =
+    mode === "month"
+      ? { accountId: account._id, month: selectedMonth }
+      : { accountId: account._id };
+
+  const { data: expenses = [], isLoading: expLoading } = useQuery({
+    queryKey: ["expenses", "feed", account._id, breakdownParams],
     queryFn: () =>
       apiClient
-        .get<{ data: ExpenseRow[] }>("/expenses", {
-          params: {
-            accountId: account._id,
-            ...(monthParam ? { month: monthParam } : {}),
-          },
-        })
+        .get<{ data: ExpenseRow[] }>("/expenses", { params: txParams })
         .then((r) => r.data.data),
-    enabled: tab === "expenses",
   });
 
-  const { data: incomeItems = [], isLoading: incomeLoading } = useQuery({
-    queryKey: ["income", { accountId: account._id, month: monthParam }],
+  const { data: incomeItems = [], isLoading: incLoading } = useQuery({
+    queryKey: ["income", "feed", account._id, breakdownParams],
     queryFn: () =>
       apiClient
-        .get<{ data: IncomeRow[] }>("/income", {
-          params: {
-            accountId: account._id,
-            ...(monthParam ? { month: monthParam } : {}),
-          },
-        })
+        .get<{ data: IncomeRow[] }>("/income", { params: txParams })
         .then((r) => r.data.data),
-    enabled: tab === "income",
   });
 
-  const remaining = summary?.remaining ?? 0;
+  const unifiedFeed = useMemo((): UnifiedTx[] => {
+    let exp = expenses.map((e) => ({ ...e, _kind: "expense" as const }));
+    let inc = incomeItems.map((i) => ({ ...i, _kind: "income" as const }));
 
-  const periodLabel =
-    period === "month"
-      ? new Date().toLocaleDateString("en-CA", { month: "long", year: "numeric" })
-      : period === "3months"
-        ? "Last 3 Months"
-        : "All Time";
+    if (mode === "3months") {
+      const cutoff = new Date();
+      cutoff.setMonth(cutoff.getMonth() - 3);
+      cutoff.setDate(1);
+      cutoff.setHours(0, 0, 0, 0);
+      exp = exp.filter((e) => new Date(e.date) >= cutoff);
+      inc = inc.filter((i) => new Date(i.date) >= cutoff);
+    }
+
+    return [...exp, ...inc].sort(
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    );
+  }, [expenses, incomeItems, mode]);
+
+  const totalExpenses = breakdown?.summary.totalExpenses ?? 0;
+  const totalIncome = breakdown?.summary.totalIncome ?? 0;
+  const remaining = breakdown?.summary.remaining ?? 0;
+  const hasIncome = totalIncome > 0;
+  const hasExpenses = totalExpenses > 0;
+
+  const spentPct =
+    hasIncome ? Math.min(100, Math.round((totalExpenses / totalIncome) * 100)) : 0;
+
+  // Donut: expenses (red) + unspent income (green) + overflow guard
+  const donutData = useMemo(() => {
+    if (!hasIncome && !hasExpenses) {
+      return [{ name: "Empty", value: 1, color: "#e2e8f0" }];
+    }
+    if (!hasIncome) {
+      return [{ name: "Expenses", value: totalExpenses, color: "#f43f5e" }];
+    }
+    const unspent = Math.max(0, totalIncome - totalExpenses);
+    return [
+      { name: "Spent", value: totalExpenses, color: "#f43f5e" },
+      { name: "Available", value: unspent > 0 ? unspent : 0.001, color: "#10b981" },
+    ];
+  }, [totalExpenses, totalIncome, hasIncome, hasExpenses]);
 
   return (
     <motion.div
-      initial={{ opacity: 0, height: 0 }}
-      animate={{ opacity: 1, height: "auto" }}
-      exit={{ opacity: 0, height: 0 }}
-      transition={{ type: "spring", damping: 25, stiffness: 200 }}
-      className="overflow-hidden"
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8 }}
+      transition={{ type: "spring", damping: 28, stiffness: 220 }}
+      className="mt-6 rounded-2xl bg-white/70 backdrop-blur-xl border border-slate-200/80 shadow-[0_4px_32px_-8px_rgba(0,0,0,0.10)] overflow-hidden"
     >
-      <div className="mt-6 rounded-2xl bg-white/70 backdrop-blur-xl border border-slate-200/80 shadow-[0_2px_16px_-4px_rgba(0,0,0,0.08)] p-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-          <div className="flex items-center gap-3">
-            <span className="text-2xl">{account.emoji}</span>
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">
-                {account.name}
-              </h2>
-              <p className="text-sm text-slate-500">{periodLabel}</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* Period pills */}
-            {(["month", "3months", "all"] as const).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPeriod(p)}
-                className={[
-                  "px-3 py-1.5 rounded-full text-xs font-medium transition-all",
-                  period === p
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200",
-                ].join(" ")}
-              >
-                {p === "month"
-                  ? "This Month"
-                  : p === "3months"
-                    ? "Last 3 Months"
-                    : "All Time"}
-              </button>
-            ))}
-            <button
-              onClick={onClose}
-              className="ml-2 text-xs text-slate-400 hover:text-slate-600 transition-colors"
-            >
-              Close
-            </button>
-          </div>
+      {/* Header */}
+      <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-slate-100">
+        <div className="flex items-center gap-3">
+          <span className="text-2xl">{account.emoji}</span>
+          <h2 className="text-base font-semibold text-slate-900">{account.name}</h2>
+          <span className="text-sm text-slate-400">·</span>
+          <span className="text-sm text-slate-500">
+            {mode === "month"
+              ? formatMonthLabel(selectedMonth)
+              : mode === "3months"
+              ? "Last 3 Months"
+              : "All Time"}
+          </span>
         </div>
+        <button
+          onClick={onClose}
+          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all"
+          aria-label="Close"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
 
-        {/* Summary chips */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-          <div className="rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 border border-emerald-200/60 p-4">
-            <div className="flex items-center gap-2 text-emerald-600 mb-1">
-              <ArrowDownLeft className="h-4 w-4" />
-              <span className="text-xs font-medium uppercase tracking-wide">
-                Income Credited
-              </span>
-            </div>
-            {summaryLoading ? (
-              <div className="h-7 w-28 bg-emerald-200/50 rounded animate-pulse" />
-            ) : (
-              <p className="text-xl font-bold text-emerald-700">
-                {formatCAD(summary?.totalIncome ?? 0)}
+      <div className="p-6 space-y-5">
+        {/* 3-column grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          {/* Col 1: Transaction feed */}
+          <div className="rounded-2xl bg-slate-50/80 border border-slate-200/60 p-4 flex flex-col">
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
+              Recent Activity
+            </p>
+            {expLoading || incLoading ? (
+              <div className="flex justify-center items-center flex-1 py-8">
+                <Spinner size="md" />
+              </div>
+            ) : unifiedFeed.length === 0 ? (
+              <p className="text-center text-slate-400 text-sm py-8 flex-1">
+                No transactions found.
               </p>
-            )}
-          </div>
-
-          <div className="rounded-xl bg-gradient-to-br from-rose-50 to-rose-100/50 border border-rose-200/60 p-4">
-            <div className="flex items-center gap-2 text-rose-600 mb-1">
-              <ArrowUpRight className="h-4 w-4" />
-              <span className="text-xs font-medium uppercase tracking-wide">
-                Expenses Charged
-              </span>
-            </div>
-            {summaryLoading ? (
-              <div className="h-7 w-28 bg-rose-200/50 rounded animate-pulse" />
             ) : (
-              <p className="text-xl font-bold text-rose-700">
-                {formatCAD(summary?.totalExpenses ?? 0)}
-              </p>
-            )}
-          </div>
-
-          <div
-            className={`rounded-xl bg-gradient-to-br p-4 border ${
-              remaining >= 0
-                ? "from-emerald-50 to-teal-100/50 border-emerald-200/60"
-                : "from-rose-50 to-orange-100/50 border-rose-200/60"
-            }`}
-          >
-            <div
-              className={`flex items-center gap-2 mb-1 ${
-                remaining >= 0 ? "text-emerald-600" : "text-rose-600"
-              }`}
-            >
-              <Scale className="h-4 w-4" />
-              <span className="text-xs font-medium uppercase tracking-wide">
-                Remaining Balance
-              </span>
-            </div>
-            {summaryLoading ? (
-              <div className="h-7 w-28 bg-slate-200/50 rounded animate-pulse" />
-            ) : (
-              <p
-                className={`text-xl font-bold ${
-                  remaining >= 0 ? "text-emerald-700" : "text-rose-700"
-                }`}
-              >
-                {formatCAD(remaining)}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-1 mb-4 w-fit">
-          {(["expenses", "income"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={[
-                "px-4 py-1.5 rounded-md text-sm font-medium transition-all",
-                tab === t
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-500 hover:text-slate-700",
-              ].join(" ")}
-            >
-              {t === "expenses" ? "Expenses" : "Income"}
-            </button>
-          ))}
-        </div>
-
-        {/* Transaction list */}
-        <AnimatePresence mode="wait">
-          {tab === "expenses" ? (
-            <motion.div
-              key="expenses"
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 10 }}
-              transition={{ duration: 0.15 }}
-            >
-              {expensesLoading ? (
-                <div className="flex justify-center py-8">
-                  <Spinner size="md" />
-                </div>
-              ) : expenses.length === 0 ? (
-                <p className="text-center text-slate-400 py-8 text-sm">
-                  No expenses found for this account.
-                </p>
-              ) : (
-                <div className="divide-y divide-slate-100">
-                  {expenses.map((exp) => (
+              <div className="overflow-y-auto max-h-64 divide-y divide-slate-100/80 -mx-1 px-1">
+                {unifiedFeed.slice(0, 20).map((tx) => {
+                  const isExp = tx._kind === "expense";
+                  const label = isExp
+                    ? ((tx as ExpenseRow).categoryId?.name ?? "Expense")
+                    : ((tx as IncomeRow).source || (tx as IncomeRow).type);
+                  const emoji = isExp
+                    ? ((tx as ExpenseRow).categoryId?.emoji ?? "📦")
+                    : "💰";
+                  return (
                     <div
-                      key={exp._id}
-                      className="flex items-center justify-between py-3 px-1"
+                      key={tx._id}
+                      className="flex items-center justify-between py-2.5 gap-2"
                     >
-                      <div className="flex items-center gap-3">
-                        <span className="text-lg">
-                          {exp.categoryId?.emoji ?? ""}
-                        </span>
-                        <div>
-                          <p className="text-sm font-medium text-slate-800">
-                            {exp.categoryId?.name ?? "Uncategorized"}
-                            {exp.subcategory ? ` - ${exp.subcategory}` : ""}
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className={[
+                            "w-7 h-7 rounded-full flex items-center justify-center text-sm flex-shrink-0",
+                            isExp ? "bg-rose-100" : "bg-emerald-100",
+                          ].join(" ")}
+                        >
+                          {emoji}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-slate-800 truncate">
+                            {label}
                           </p>
-                          <p className="text-xs text-slate-400">
-                            {new Date(exp.date).toLocaleDateString("en-CA", {
+                          <p className="text-[11px] text-slate-400">
+                            {new Date(tx.date).toLocaleDateString("en-CA", {
                               month: "short",
                               day: "numeric",
                             })}
-                            {exp.owner && (
-                              <span className="ml-2 inline-block bg-slate-100 px-1.5 py-0.5 rounded text-[10px] font-medium text-slate-500">
-                                {exp.owner}
-                              </span>
-                            )}
                           </p>
                         </div>
                       </div>
-                      <span className="text-sm font-semibold text-rose-600">
-                        -{formatCAD(exp.amount)}
+                      <span
+                        className={`text-xs font-semibold flex-shrink-0 ${
+                          isExp ? "text-rose-600" : "text-emerald-600"
+                        }`}
+                      >
+                        {isExp ? "-" : "+"}
+                        {formatCAD(tx.amount)}
                       </span>
                     </div>
-                  ))}
-                </div>
-              )}
-            </motion.div>
-          ) : (
-            <motion.div
-              key="income"
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 10 }}
-              transition={{ duration: 0.15 }}
-            >
-              {incomeLoading ? (
-                <div className="flex justify-center py-8">
-                  <Spinner size="md" />
-                </div>
-              ) : incomeItems.length === 0 ? (
-                <p className="text-center text-slate-400 py-8 text-sm">
-                  No income found for this account.
-                </p>
-              ) : (
-                <div className="divide-y divide-slate-100">
-                  {incomeItems.map((inc) => (
-                    <div
-                      key={inc._id}
-                      className="flex items-center justify-between py-3 px-1"
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Col 2: Donut + balance */}
+          <div className="rounded-2xl bg-slate-50/80 border border-slate-200/60 p-5 flex flex-col items-center justify-center gap-4">
+            {breakdownLoading ? (
+              <Spinner size="lg" />
+            ) : (
+              <>
+                <div className="relative">
+                  <PieChart width={160} height={160}>
+                    <Pie
+                      data={donutData}
+                      cx={75}
+                      cy={75}
+                      innerRadius={50}
+                      outerRadius={72}
+                      dataKey="value"
+                      startAngle={90}
+                      endAngle={-270}
+                      strokeWidth={0}
+                      labelLine={false}
+                      label={
+                        <DonutCenterLabel
+                          pct={spentPct}
+                          hasIncome={hasIncome}
+                          hasExpenses={hasExpenses}
+                        />
+                      }
                     >
-                      <div>
-                        <p className="text-sm font-medium text-slate-800">
-                          {inc.source || inc.type}
-                        </p>
-                        <p className="text-xs text-slate-400">
-                          {new Date(inc.date).toLocaleDateString("en-CA", {
-                            month: "short",
-                            day: "numeric",
-                          })}
-                          {inc.owner && (
-                            <span className="ml-2 inline-block bg-slate-100 px-1.5 py-0.5 rounded text-[10px] font-medium text-slate-500">
-                              {inc.owner}
-                            </span>
-                          )}
-                        </p>
-                      </div>
-                      <span className="text-sm font-semibold text-emerald-600">
-                        +{formatCAD(inc.amount)}
-                      </span>
-                    </div>
-                  ))}
+                      {donutData.map((entry, i) => (
+                        <Cell key={i} fill={entry.color} />
+                      ))}
+                    </Pie>
+                  </PieChart>
                 </div>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+
+                <div className="w-full space-y-2.5">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="flex items-center gap-1.5 text-slate-600">
+                      <ArrowDownLeft className="h-3.5 w-3.5 text-emerald-500" />
+                      Income
+                    </span>
+                    <span className="font-semibold text-emerald-600">
+                      {formatCAD(totalIncome)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="flex items-center gap-1.5 text-slate-600">
+                      <ArrowUpRight className="h-3.5 w-3.5 text-rose-500" />
+                      Expenses
+                    </span>
+                    <span className="font-semibold text-rose-600">
+                      {formatCAD(totalExpenses)}
+                    </span>
+                  </div>
+                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-sm">
+                    <span className="flex items-center gap-1.5 text-slate-600">
+                      <Scale className="h-3.5 w-3.5 text-slate-400" />
+                      Balance
+                    </span>
+                    <span
+                      className={`font-bold ${
+                        remaining >= 0 ? "text-emerald-700" : "text-rose-600"
+                      }`}
+                    >
+                      {formatCAD(remaining)}
+                    </span>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Col 3: Category + income breakdown */}
+          <div className="rounded-2xl bg-slate-50/80 border border-slate-200/60 p-4 flex flex-col gap-4 overflow-y-auto max-h-72">
+            {breakdownLoading ? (
+              <div className="flex justify-center items-center flex-1">
+                <Spinner size="md" />
+              </div>
+            ) : (
+              <>
+                {(breakdown?.categoryBreakdown ?? []).length > 0 && (
+                  <div>
+                    <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2.5">
+                      Top Expenses
+                    </p>
+                    <div className="space-y-2.5">
+                      {breakdown!.categoryBreakdown.map((cat) => {
+                        const pct =
+                          totalExpenses > 0
+                            ? Math.round((cat.amount / totalExpenses) * 100)
+                            : 0;
+                        return (
+                          <div key={cat._id}>
+                            <div className="flex items-center justify-between text-xs mb-1">
+                              <span className="flex items-center gap-1.5 text-slate-700 font-medium">
+                                <span>{cat.emoji}</span>
+                                <span className="truncate max-w-[100px]">{cat.name}</span>
+                              </span>
+                              <span className="text-slate-500 font-medium ml-1 flex-shrink-0">
+                                {formatCAD(cat.amount)}
+                              </span>
+                            </div>
+                            <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                              <motion.div
+                                className="h-full rounded-full"
+                                style={{ backgroundColor: cat.color || "#f43f5e" }}
+                                initial={{ width: 0 }}
+                                animate={{ width: `${pct}%` }}
+                                transition={{ duration: 0.6, ease: "easeOut" }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {(breakdown?.incomeBreakdown ?? []).length > 0 && (
+                  <div>
+                    <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2.5">
+                      Income Sources
+                    </p>
+                    <div className="space-y-2.5">
+                      {breakdown!.incomeBreakdown.map((src, i) => {
+                        const label = src.source || src.type;
+                        const pct =
+                          totalIncome > 0
+                            ? Math.round((src.amount / totalIncome) * 100)
+                            : 0;
+                        return (
+                          <div key={i}>
+                            <div className="flex items-center justify-between text-xs mb-1">
+                              <span className="text-slate-700 font-medium truncate max-w-[120px]">
+                                {label}
+                              </span>
+                              <span className="text-slate-500 font-medium ml-1 flex-shrink-0">
+                                {formatCAD(src.amount)}
+                              </span>
+                            </div>
+                            <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                              <motion.div
+                                className="h-full bg-emerald-400 rounded-full"
+                                initial={{ width: 0 }}
+                                animate={{ width: `${pct}%` }}
+                                transition={{ duration: 0.6, ease: "easeOut", delay: 0.05 * i }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {(breakdown?.categoryBreakdown ?? []).length === 0 &&
+                  (breakdown?.incomeBreakdown ?? []).length === 0 && (
+                    <p className="text-sm text-slate-400 text-center py-4">
+                      No data for this period.
+                    </p>
+                  )}
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Daily bar chart */}
+        {(breakdown?.dailyTotals ?? []).length > 0 && (
+          <div className="rounded-2xl bg-slate-50/80 border border-slate-200/60 p-4">
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">
+              Daily Payments
+            </p>
+            <ResponsiveContainer width="100%" height={150}>
+              <BarChart data={breakdown!.dailyTotals} barCategoryGap="30%" barGap={3}>
+                <CartesianGrid
+                  vertical={false}
+                  strokeDasharray="3 3"
+                  stroke="#e2e8f0"
+                />
+                <XAxis
+                  dataKey="date"
+                  tickFormatter={formatDayLabel}
+                  tick={{ fontSize: 10, fill: "#94a3b8" }}
+                  axisLine={false}
+                  tickLine={false}
+                  interval="preserveStartEnd"
+                />
+                <YAxis hide />
+                <Tooltip
+                  content={<BarTooltip />}
+                  cursor={{ fill: "rgba(148,163,184,0.08)" }}
+                />
+                <Bar dataKey="expenses" name="expenses" fill="#f43f5e" radius={[4, 4, 0, 0]} maxBarSize={24} />
+                <Bar dataKey="income" name="income" fill="#10b981" radius={[4, 4, 0, 0]} maxBarSize={24} />
+              </BarChart>
+            </ResponsiveContainer>
+            <div className="flex items-center gap-4 mt-2 justify-center">
+              <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                <span className="w-2 h-2 rounded-sm bg-rose-500 inline-block" /> Expenses
+              </span>
+              <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                <span className="w-2 h-2 rounded-sm bg-emerald-400 inline-block" /> Income
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </motion.div>
   );
 }
 
-// ─── Delete confirmation ─────────────────────────────────────────────────────
+// ─── Delete confirmation ──────────────────────────────────────────────────────
 
 function DeleteConfirm({
   account,
@@ -402,40 +807,72 @@ function DeleteConfirm({
         className="bg-white rounded-xl shadow-xl p-6 max-w-sm w-full"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-lg font-semibold text-slate-900 mb-2">
-          Delete Account
-        </h3>
+        <h3 className="text-lg font-semibold text-slate-900 mb-2">Delete Account</h3>
         <p className="text-sm text-slate-600 mb-5">
           Are you sure you want to delete{" "}
-          <strong>
-            {account.emoji} {account.name}
-          </strong>
-          ? This will soft-delete the account. Existing transactions will retain
+          <strong>{account.emoji} {account.name}</strong>? Existing transactions will retain
           their account reference.
         </p>
         <div className="flex justify-end gap-3">
-          <Button variant="ghost" onClick={onCancel} disabled={isPending}>
-            Cancel
-          </Button>
-          <Button variant="danger" onClick={onConfirm} loading={isPending}>
-            Delete
-          </Button>
+          <Button variant="ghost" onClick={onCancel} disabled={isPending}>Cancel</Button>
+          <Button variant="danger" onClick={onConfirm} loading={isPending}>Delete</Button>
         </div>
       </div>
     </motion.div>
   );
 }
 
-// ─── Main Page ───────────────────────────────────────────────────────────────
+// ─── Card wrapper ─────────────────────────────────────────────────────────────
+
+function AccountCardWithSummary({
+  account,
+  summaryParams,
+  isSelected,
+  onSelect,
+  onEdit,
+  onDelete,
+}: {
+  account: PaymentAccount;
+  summaryParams: SummaryParams;
+  isSelected: boolean;
+  onSelect: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const { data: summary, isLoading } = useAccountSummary(account._id, summaryParams);
+
+  return (
+    <AccountCard
+      account={account}
+      summary={summary}
+      summaryLoading={isLoading}
+      isSelected={isSelected}
+      onSelect={onSelect}
+      onEdit={onEdit}
+      onDelete={onDelete}
+    />
+  );
+}
+
+// ─── Main page ────────────────────────────────────────────────────────────────
 
 export function AccountsPage() {
   const { data: accounts = [], isLoading, isError } = useAccounts();
   const { deleteMutation } = useAccountMutations();
 
+  // Page-level period state — shared by cards, spending power, and detail panel
+  const [mode, setMode] = useState<PeriodMode>("month");
+  const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth);
+
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [editingAccount, setEditingAccount] = useState<PaymentAccount | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+
+  const summaryParams = useMemo(
+    () => buildSummaryParams(mode, selectedMonth),
+    [mode, selectedMonth]
+  );
 
   const selectedAccount = useMemo(
     () => accounts.find((a) => a._id === selectedAccountId) ?? null,
@@ -447,8 +884,33 @@ export function AccountsPage() {
     [accounts, deleteConfirmId]
   );
 
-  // Get summary for each card (current month)
-  const currentMonth = getCurrentMonth();
+  // Aggregate summaries for spending power banner (reuses cached card queries)
+  const summaryResults = useQueries({
+    queries: accounts.map((acc) => ({
+      queryKey: QUERY_KEYS.accountSummary(
+        acc._id,
+        "month" in summaryParams ? summaryParams.month : "months" in summaryParams ? summaryParams.months : undefined
+      ),
+      queryFn: () => getAccountSummary(acc._id, summaryParams),
+      enabled: accounts.length > 0,
+    })),
+  });
+
+  const { aggregateTotalIncome, aggregateTotalExpenses, isAggregateLoading } = useMemo(() => {
+    const loaded = summaryResults.filter((r) => r.data);
+    return {
+      aggregateTotalIncome: loaded.reduce((s, r) => s + (r.data?.totalIncome ?? 0), 0),
+      aggregateTotalExpenses: loaded.reduce((s, r) => s + (r.data?.totalExpenses ?? 0), 0),
+      isAggregateLoading: summaryResults.some((r) => r.isLoading),
+    };
+  }, [summaryResults]);
+
+  const periodLabel =
+    mode === "month"
+      ? formatMonthLabel(selectedMonth)
+      : mode === "3months"
+      ? "Last 3 Months"
+      : "All Time";
 
   const handleDelete = async () => {
     if (!deleteConfirmId) return;
@@ -485,10 +947,23 @@ export function AccountsPage() {
         subtitle="Track spending and income across all your accounts"
         showMonthPicker={false}
         actions={
-          <Button onClick={() => { setEditingAccount(null); setShowForm(true); }}>
-            <Plus className="h-4 w-4" />
-            Add Account
-          </Button>
+          <div className="flex items-center gap-3">
+            <PeriodFilterBar
+              mode={mode}
+              selectedMonth={selectedMonth}
+              onModeChange={setMode}
+              onMonthChange={setSelectedMonth}
+            />
+            <Button
+              onClick={() => {
+                setEditingAccount(null);
+                setShowForm(true);
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              Add Account
+            </Button>
+          </div>
         }
       />
 
@@ -496,7 +971,15 @@ export function AccountsPage() {
         <EmptyState onAdd={() => setShowForm(true)} />
       ) : (
         <>
-          {/* Account cards grid */}
+          {/* Spending power banner */}
+          <SpendingPowerBanner
+            totalIncome={aggregateTotalIncome}
+            totalExpenses={aggregateTotalExpenses}
+            isLoading={isAggregateLoading}
+            periodLabel={periodLabel}
+          />
+
+          {/* Account cards */}
           <motion.div
             className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"
             initial="hidden"
@@ -511,13 +994,17 @@ export function AccountsPage() {
                 key={account._id}
                 variants={{
                   hidden: { opacity: 0, y: 20 },
-                  visible: { opacity: 1, y: 0, transition: { type: "spring", damping: 20, stiffness: 200 } },
+                  visible: {
+                    opacity: 1,
+                    y: 0,
+                    transition: { type: "spring", damping: 20, stiffness: 200 },
+                  },
                 }}
                 className="group"
               >
                 <AccountCardWithSummary
                   account={account}
-                  month={currentMonth}
+                  summaryParams={summaryParams}
                   isSelected={selectedAccountId === account._id}
                   onSelect={() =>
                     setSelectedAccountId((prev) =>
@@ -540,6 +1027,8 @@ export function AccountsPage() {
               <DetailPanel
                 key={selectedAccount._id}
                 account={selectedAccount}
+                mode={mode}
+                selectedMonth={selectedMonth}
                 onClose={() => setSelectedAccountId(null)}
               />
             )}
@@ -547,7 +1036,6 @@ export function AccountsPage() {
         </>
       )}
 
-      {/* Form modal */}
       <AccountForm
         open={showForm}
         onClose={() => {
@@ -557,7 +1045,6 @@ export function AccountsPage() {
         account={editingAccount}
       />
 
-      {/* Delete confirmation */}
       <AnimatePresence>
         {deleteTarget && (
           <DeleteConfirm
@@ -569,37 +1056,5 @@ export function AccountsPage() {
         )}
       </AnimatePresence>
     </div>
-  );
-}
-
-// ─── Card wrapper that fetches its own summary ───────────────────────────────
-
-function AccountCardWithSummary({
-  account,
-  month,
-  isSelected,
-  onSelect,
-  onEdit,
-  onDelete,
-}: {
-  account: PaymentAccount;
-  month: string;
-  isSelected: boolean;
-  onSelect: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
-  const { data: summary, isLoading } = useAccountSummary(account._id, month);
-
-  return (
-    <AccountCard
-      account={account}
-      summary={summary}
-      summaryLoading={isLoading}
-      isSelected={isSelected}
-      onSelect={onSelect}
-      onEdit={onEdit}
-      onDelete={onDelete}
-    />
   );
 }

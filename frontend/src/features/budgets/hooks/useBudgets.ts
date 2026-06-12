@@ -3,18 +3,23 @@ import { QUERY_KEYS } from "@/lib/constants/queryKeys";
 import {
   getBudgets,
   upsertBudget,
+  updateBudget,
   deleteBudget,
   getBudgetStatus,
   getMonthlyBudget,
   setMonthlyBudget,
+  getBudgetTrend,
+  getBudgetOverspend,
 } from "../api/budgets.api";
-import type { UpsertBudgetDto, SetMonthlyBudgetDto } from "../types/budget.types";
+import type {
+  UpsertBudgetDto,
+  SetMonthlyBudgetDto,
+} from "../types/budget.types";
 
-export function useBudgets(month?: string) {
+export function useBudgets() {
   return useQuery({
-    queryKey: QUERY_KEYS.budgets(month),
-    queryFn: () => getBudgets(month),
-    enabled: Boolean(month),
+    queryKey: QUERY_KEYS.budgets(),
+    queryFn: () => getBudgets(),
   });
 }
 
@@ -26,11 +31,24 @@ export function useBudgetStatus(month: string) {
   });
 }
 
-export function useMonthlyBudget(month: string) {
+export function useMonthlyBudget() {
   return useQuery({
-    queryKey: QUERY_KEYS.monthlyBudget(month),
-    queryFn: () => getMonthlyBudget(month),
-    enabled: Boolean(month),
+    queryKey: QUERY_KEYS.monthlyBudget(),
+    queryFn: () => getMonthlyBudget(),
+  });
+}
+
+export function useBudgetTrend(months = 6) {
+  return useQuery({
+    queryKey: QUERY_KEYS.budgetTrend(months),
+    queryFn: () => getBudgetTrend(months),
+  });
+}
+
+export function useBudgetOverspend(months = 12) {
+  return useQuery({
+    queryKey: QUERY_KEYS.budgetOverspend(months),
+    queryFn: () => getBudgetOverspend(months),
   });
 }
 
@@ -47,12 +65,18 @@ export function useBudgetMutation() {
     onSuccess: invalidate,
   });
 
+  const updateMutation = useMutation({
+    mutationFn: ({ id, dto }: { id: string; dto: Partial<UpsertBudgetDto> }) =>
+      updateBudget(id, dto),
+    onSuccess: invalidate,
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteBudget(id),
     onSuccess: invalidate,
   });
 
-  return { upsertMutation, deleteMutation };
+  return { upsertMutation, updateMutation, deleteMutation };
 }
 
 export function useMonthlyBudgetMutation() {
