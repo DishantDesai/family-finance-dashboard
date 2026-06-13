@@ -51,6 +51,7 @@ export const QUERY_KEYS = {
   expenseStats: (from?: string, to?: string, owner?: string) =>
     ["expenses", "stats", { from, to, owner }] as const,
   expensesRecurring: () => ["expenses", "recurring"] as const,
+  expensesCarryForward: (month: string) => ["expenses", "carry-forward", month] as const,
 
   income: (month?: string, owner?: Owner | "all", type?: IncomeType | "all") =>
     ["income", { month, owner, type }] as const,

@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useQuery, useQueries } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
   Plus,
@@ -37,8 +37,8 @@ import { AccountCard } from "./components/organisms/AccountCard";
 import { AccountForm } from "./components/organisms/AccountForm";
 import { apiClient } from "@/lib/api/client";
 import { formatCAD } from "@/lib/helpers/currency";
-import { getAccountSummary } from "@/features/expenses/api/accounts.api";
-import { QUERY_KEYS } from "@/lib/constants/queryKeys";
+import { getExpenseStats } from "@/features/expenses/api/expenses.api";
+import { getIncomeStats } from "@/features/income/api/income.api";
 import type { PaymentAccount } from "@/features/expenses/types/account.types";
 import type { BreakdownParams, SummaryParams } from "@/features/expenses/api/accounts.api";
 
@@ -884,26 +884,29 @@ export function AccountsPage() {
     [accounts, deleteConfirmId]
   );
 
-  // Aggregate summaries for spending power banner (reuses cached card queries)
-  const summaryResults = useQueries({
-    queries: accounts.map((acc) => ({
-      queryKey: QUERY_KEYS.accountSummary(
-        acc._id,
-        "month" in summaryParams ? summaryParams.month : "months" in summaryParams ? summaryParams.months : undefined
-      ),
-      queryFn: () => getAccountSummary(acc._id, summaryParams),
-      enabled: accounts.length > 0,
-    })),
+  // Global period range for stats endpoints (no account filter — all transactions)
+  const globalStatsRange = useMemo(() => {
+    if (mode === "month") return { from: selectedMonth, to: selectedMonth };
+    if (mode === "3months") {
+      const from = addMonths(selectedMonth, -2);
+      return { from, to: selectedMonth };
+    }
+    return { from: undefined, to: undefined };
+  }, [mode, selectedMonth]);
+
+  const { data: globalExpenseStats, isLoading: expStatsLoading } = useQuery({
+    queryKey: ["accounts", "global-expenses", globalStatsRange],
+    queryFn: () => getExpenseStats(globalStatsRange.from, globalStatsRange.to),
   });
 
-  const { aggregateTotalIncome, aggregateTotalExpenses, isAggregateLoading } = useMemo(() => {
-    const loaded = summaryResults.filter((r) => r.data);
-    return {
-      aggregateTotalIncome: loaded.reduce((s, r) => s + (r.data?.totalIncome ?? 0), 0),
-      aggregateTotalExpenses: loaded.reduce((s, r) => s + (r.data?.totalExpenses ?? 0), 0),
-      isAggregateLoading: summaryResults.some((r) => r.isLoading),
-    };
-  }, [summaryResults]);
+  const { data: globalIncomeStats, isLoading: incStatsLoading } = useQuery({
+    queryKey: ["accounts", "global-income", globalStatsRange],
+    queryFn: () => getIncomeStats(globalStatsRange.from, globalStatsRange.to),
+  });
+
+  const aggregateTotalIncome = globalIncomeStats?.grandTotal ?? 0;
+  const aggregateTotalExpenses = globalExpenseStats?.grandTotal ?? 0;
+  const isAggregateLoading = expStatsLoading || incStatsLoading;
 
   const periodLabel =
     mode === "month"

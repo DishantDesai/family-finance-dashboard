@@ -1,14 +1,13 @@
-import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { TrendingUp, TrendingDown, Wallet, Coins, Target } from "lucide-react";
 import { formatCAD, formatCADCompact } from "@/lib/helpers/currency";
 import { Skeleton } from "@/shared/atoms/Skeleton/Skeleton";
-import type { MonthlyBudget, BudgetStatus } from "../../types/budget.types";
+import type { MonthlyBudget } from "../../types/budget.types";
 
 interface BudgetHealthPanelProps {
   cap: MonthlyBudget | null | undefined;
   totalIncome: number;
-  budgetStatuses: BudgetStatus[];
+  totalSpent: number;
   isLoading: boolean;
   monthLabel: string;
 }
@@ -22,14 +21,10 @@ interface BudgetHealthPanelProps {
 export function BudgetHealthPanel({
   cap,
   totalIncome,
-  budgetStatuses,
+  totalSpent,
   isLoading,
   monthLabel,
 }: BudgetHealthPanelProps) {
-  const totalSpent = useMemo(
-    () => budgetStatuses.reduce((s, b) => s + b.actual, 0),
-    [budgetStatuses]
-  );
 
   const capAmount = cap?.totalBudget ?? 0;
   const utilizationPct =

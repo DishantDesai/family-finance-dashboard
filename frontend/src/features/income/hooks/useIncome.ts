@@ -33,6 +33,7 @@ export function useIncomeMutation() {
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["income"] });
     queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    queryClient.invalidateQueries({ queryKey: ["expenses", "carry-forward"] });
   };
 
   const invalidateSources = () => {

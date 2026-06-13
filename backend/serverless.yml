@@ -105,6 +105,13 @@ functions:
           path: /expenses/stats
           method: GET
 
+  getExpenseCarryForward:
+    handler: src/handlers/expenses.getCarryForward
+    events:
+      - httpApi:
+          path: /expenses/carry-forward
+          method: GET
+
   # ─── Payment Accounts ────────────────────────────────────────────────────
   getAccounts:
     handler: src/handlers/accounts.getAll

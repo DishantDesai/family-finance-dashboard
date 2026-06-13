@@ -17,6 +17,7 @@ import {
   useExpenseStats,
   useExpensesMutation,
   useRecurringExpenses,
+  useCarryForward,
 } from "./hooks/useExpenses";
 import { useExpenseFilters } from "./hooks/useExpenseFilters";
 import {
@@ -116,14 +117,10 @@ export function ExpensesPage() {
     () => monthIncome.reduce((s, i) => s + i.amount, 0),
     [monthIncome],
   );
-  const familySupport = useMemo(
-    () =>
-      monthExpenses
-        .filter((e) => e.categoryId.name === "Family Support")
-        .reduce((s, e) => s + e.amount, 0),
-    [monthExpenses],
-  );
-  const carryForward = incomeMonthTotal - expenseMonthTotal - familySupport;
+
+  // Cumulative carry forward — sum of (income − regularExpenses − familySupport) across all months ≤ selectedMonth
+  const { data: carryForwardData } = useCarryForward(selectedMonth);
+  const carryForward = carryForwardData?.carryForward ?? 0;
   const carrySurplus = carryForward >= 0;
 
   const noteSuggestions = useMemo(() => {
@@ -273,9 +270,7 @@ export function ExpensesPage() {
               <p className="text-[11px] text-white/80 mt-1.5">
                 {carrySurplus ? "↑ surplus" : "↓ deficit"}
                 <span className="text-white/60">
-                  {" · "}
-                  {formatCAD(incomeMonthTotal)} − {formatCAD(expenseMonthTotal)}{" "}
-                  - {formatCAD(familySupport)}
+                  {" · cumulative all months"}
                 </span>
               </p>
             </motion.div>

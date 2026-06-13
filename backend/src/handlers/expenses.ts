@@ -2,6 +2,7 @@ import { APIGatewayProxyEventV2 } from "aws-lambda";
 import { dbConnect } from "../utils/dbConnect";
 import { success, error, parseBody } from "../utils/response";
 import { Expense } from "../models/Expense";
+import { Income } from "../models/Income";
 import "../models/Category"; // Register Category schema for .populate()
 import "../models/PaymentAccount"; // Register PaymentAccount schema for .populate()
 
@@ -268,5 +269,62 @@ export async function monthlyTotals(event: APIGatewayProxyEventV2) {
     return error(
       err instanceof Error ? err.message : "Failed to get monthly totals",
     );
+  }
+}
+
+// ─── Cumulative Carry Forward (all months ≤ given month) ─────────────────────
+
+export async function getCarryForward(event: APIGatewayProxyEventV2) {
+  try {
+    await dbConnect();
+    const { month } = event.queryStringParameters || {};
+    if (!month) return error("month query param required", 400);
+
+    const [incomeAgg, expenseAgg] = await Promise.all([
+      Income.aggregate<{ total: number }>([
+        { $match: { month: { $lte: month } } },
+        { $group: { _id: null, total: { $sum: "$amount" } } },
+      ]),
+      Expense.aggregate<{ regularTotal: number; familySupportTotal: number }>([
+        { $match: { month: { $lte: month } } },
+        {
+          $lookup: {
+            from: "categories",
+            localField: "categoryId",
+            foreignField: "_id",
+            as: "cat",
+          },
+        },
+        { $unwind: { path: "$cat", preserveNullAndEmptyArrays: true } },
+        {
+          $group: {
+            _id: null,
+            regularTotal: {
+              $sum: {
+                $cond: [
+                  { $ne: [{ $ifNull: ["$cat.excludeFromTotals", false] }, true] },
+                  "$amount",
+                  0,
+                ],
+              },
+            },
+            familySupportTotal: {
+              $sum: {
+                $cond: [{ $eq: ["$cat.name", "Family Support"] }, "$amount", 0],
+              },
+            },
+          },
+        },
+      ]),
+    ]);
+
+    const totalIncome = incomeAgg[0]?.total ?? 0;
+    const regularExpenses = expenseAgg[0]?.regularTotal ?? 0;
+    const familySupport = expenseAgg[0]?.familySupportTotal ?? 0;
+    const carryForward = totalIncome - regularExpenses - familySupport;
+
+    return success({ month, totalIncome, regularExpenses, familySupport, carryForward });
+  } catch (err) {
+    return error(err instanceof Error ? err.message : "Failed to get carry forward");
   }
 }

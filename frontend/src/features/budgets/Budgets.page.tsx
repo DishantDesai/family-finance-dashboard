@@ -10,6 +10,7 @@ import { QUERY_KEYS } from "@/lib/constants/queryKeys";
 import { apiClient } from "@/lib/api/client";
 import { monthLabel } from "@/lib/helpers/dates";
 import { getIncome } from "@/features/income/api/income.api";
+import { getExpenseStats } from "@/features/expenses/api/expenses.api";
 import {
   useBudgetStatus,
   useMonthlyBudget,
@@ -54,10 +55,20 @@ export function BudgetsPage() {
     enabled: Boolean(selectedMonth),
   });
 
+  // Expense stats for the selected month — grandTotal excludes excludeFromTotals,
+  // matching the Transactions page definition so numbers are consistent.
+  const { data: expenseStats, isLoading: expStatsLoading } = useQuery({
+    queryKey: QUERY_KEYS.expenseStats(selectedMonth, selectedMonth),
+    queryFn: () => getExpenseStats(selectedMonth, selectedMonth),
+    enabled: Boolean(selectedMonth),
+  });
+
   const totalIncome = useMemo(
     () => incomeList.reduce((s, i) => s + i.amount, 0),
     [incomeList]
   );
+
+  const totalSpent = expenseStats?.grandTotal ?? 0;
 
   const unbudgetedCategories = useMemo(() => {
     const budgeted = new Set(budgetStatuses.map((b) => b.categoryId._id));
@@ -90,8 +101,8 @@ export function BudgetsPage() {
       <BudgetHealthPanel
         cap={cap}
         totalIncome={totalIncome}
-        budgetStatuses={budgetStatuses}
-        isLoading={capLoading || statusLoading || incomeLoading}
+        totalSpent={totalSpent}
+        isLoading={capLoading || statusLoading || incomeLoading || expStatsLoading}
         monthLabel={monthLabel(selectedMonth)}
       />
 

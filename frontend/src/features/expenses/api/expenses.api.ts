@@ -80,3 +80,18 @@ export async function getMonthlyTotals(month: string): Promise<Array<{ _id: stri
   );
   return res.data.data;
 }
+
+export interface CarryForwardResult {
+  month: string;
+  totalIncome: number;
+  regularExpenses: number;
+  familySupport: number;
+  carryForward: number;
+}
+
+export async function getCarryForward(month: string): Promise<CarryForwardResult> {
+  const res = await apiClient.get<{ data: CarryForwardResult }>("/expenses/carry-forward", {
+    params: { month },
+  });
+  return res.data.data;
+}

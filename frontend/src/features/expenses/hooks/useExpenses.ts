@@ -5,6 +5,7 @@ import {
   getExpenses,
   getExpenseStats,
   getRecurringExpenses,
+  getCarryForward,
   createExpense,
   updateExpense,
   deleteExpense,
@@ -32,6 +33,15 @@ export function useRecurringExpenses() {
     queryKey: QUERY_KEYS.expensesRecurring(),
     queryFn: getRecurringExpenses,
     staleTime: 1000 * 60 * 5,
+  });
+}
+
+export function useCarryForward(month: string) {
+  return useQuery({
+    queryKey: QUERY_KEYS.expensesCarryForward(month),
+    queryFn: () => getCarryForward(month),
+    enabled: Boolean(month),
+    placeholderData: (prev) => prev,
   });
 }
 
