@@ -6,6 +6,8 @@ export interface Subcategory {
   emoji?: string;
 }
 
+export type ExpenseType = "need" | "want";
+
 export interface Category {
   _id: string;
   name: string;
@@ -14,6 +16,7 @@ export interface Category {
   type: CategoryType;
   isDefault: boolean;
   excludeFromTotals: boolean;
+  expenseType: ExpenseType;
   subcategories: Subcategory[];
 }
 
@@ -23,6 +26,7 @@ export interface CreateCategoryDto {
   color: string;
   type: CategoryType;
   excludeFromTotals?: boolean;
+  expenseType?: ExpenseType;
 }
 
 export interface CreateSubcategoryDto {

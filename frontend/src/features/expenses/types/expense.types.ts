@@ -7,6 +7,7 @@ export interface ExpenseCategory {
   emoji: string;
   color: string;
   excludeFromTotals?: boolean;
+  expenseType?: "need" | "want";
 }
 
 export interface Expense {

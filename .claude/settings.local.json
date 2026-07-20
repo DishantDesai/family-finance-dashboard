@@ -10,7 +10,11 @@
       "Bash(graphify:*)",
       "Bash(npx vite *)",
       "Bash(npm run *)",
-      "Bash(grep *)"
+      "Bash(grep *)",
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(npx eslint *)",
+      "Bash(echo \"dashboard exit: $?\")",
+      "Bash(./node_modules/.bin/tsc --noEmit)"
     ]
   }
 }

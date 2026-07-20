@@ -1,92 +1,90 @@
-import { APIGatewayProxyEventV2 } from "aws-lambda";
 import { dbConnect } from "../utils/dbConnect";
-import { success, error, parseBody } from "../utils/response";
-import { Investment } from "../models/Investment";
+import { success, error } from "../utils/response";
+import { PortfolioAccount } from "../models/PortfolioAccount";
+import { PortfolioEntry } from "../models/PortfolioEntry";
 
-export async function getAll(event: APIGatewayProxyEventV2) {
-  try {
-    await dbConnect();
-    const { accountType, fromMonth, toMonth } = event.queryStringParameters || {};
-    const filter: Record<string, unknown> = {};
-    if (accountType && accountType !== "all") filter.accountType = accountType;
-    if (fromMonth || toMonth) {
-      const monthFilter: Record<string, string> = {};
-      if (fromMonth) monthFilter.$gte = fromMonth;
-      if (toMonth) monthFilter.$lte = toMonth;
-      filter.month = monthFilter;
-    }
-    const investments = await Investment.find(filter).sort({ month: -1, accountType: 1 }).lean();
-    return success(investments);
-  } catch (err) {
-    return error(err instanceof Error ? err.message : "Failed to fetch investments");
-  }
-}
-
-export async function createSnapshot(event: APIGatewayProxyEventV2) {
-  try {
-    await dbConnect();
-    const body = parseBody<{
-      accountType: string;
-      month: string;
-      balance: number;
-      contribution?: number;
-      withdrawals?: number;
-      notes?: string;
-    }>(event);
-    const snapshot = await Investment.findOneAndUpdate(
-      { accountType: body.accountType, month: body.month },
-      body,
-      { upsert: true, new: true }
-    ).lean();
-    return success(snapshot, 201);
-  } catch (err) {
-    return error(err instanceof Error ? err.message : "Failed to create investment snapshot");
-  }
-}
-
-export async function updateSnapshot(event: APIGatewayProxyEventV2) {
-  try {
-    await dbConnect();
-    const id = event.pathParameters?.id;
-    const body = parseBody<Record<string, unknown>>(event);
-    const snapshot = await Investment.findByIdAndUpdate(id, body, { new: true }).lean();
-    if (!snapshot) return error("Investment snapshot not found", 404);
-    return success(snapshot);
-  } catch (err) {
-    return error(err instanceof Error ? err.message : "Failed to update investment snapshot");
-  }
-}
-
-export async function removeSnapshot(event: APIGatewayProxyEventV2) {
-  try {
-    await dbConnect();
-    const id = event.pathParameters?.id;
-    const snapshot = await Investment.findByIdAndDelete(id);
-    if (!snapshot) return error("Investment snapshot not found", 404);
-    return success({ deleted: true });
-  } catch (err) {
-    return error(err instanceof Error ? err.message : "Failed to delete investment snapshot");
-  }
-}
-
+/**
+ * Thin compatibility shim that exposes /investments/summary so the dashboard
+ * and any legacy callers keep working while the data layer migrates to the
+ * PortfolioAccount + PortfolioEntry models.
+ *
+ * Returns:
+ *   accounts: [{ accountType, balance, month }] — one entry per registered/savings
+ *             account, plus GICs (using principal as balance).
+ *   totalPortfolio: sum of all latest balances (registered + GIC principal + savings)
+ *   history: [{ _id: YYYY-MM, total }] — month-by-month sum of latest balance
+ *            snapshots, accumulating GIC principal once it is created.
+ */
 export async function getSummary() {
   try {
     await dbConnect();
-    const latestByAccount = await Investment.aggregate([
-      { $sort: { month: -1 } },
-      { $group: { _id: "$accountType", latest: { $first: "$$ROOT" } } },
-      { $replaceRoot: { newRoot: "$latest" } },
+
+    const accounts = await PortfolioAccount.find({ isActive: true }).lean();
+
+    // Latest balance snapshot per account (all-time).
+    const latestSnapshots = await PortfolioEntry.aggregate<{
+      _id: unknown;
+      balance: number;
+      month: string;
+    }>([
+      { $match: { type: "balance_snapshot" } },
+      { $sort: { month: -1, date: -1 } },
+      {
+        $group: {
+          _id: "$accountId",
+          balance: { $first: "$amount" },
+          month: { $first: "$month" },
+        },
+      },
     ]);
+    const snapshotByAccount = new Map(
+      latestSnapshots.map((s) => [String(s._id), s])
+    );
 
-    const totalPortfolio = latestByAccount.reduce((sum, inv) => sum + inv.balance, 0);
+    const accountSummaries = accounts.map((acc) => {
+      const aid = String(acc._id);
+      const snap = snapshotByAccount.get(aid);
+      const balance =
+        acc.type === "gic" && acc.gic ? acc.gic.principal : snap?.balance ?? 0;
+      return {
+        _id: acc._id,
+        accountId: aid,
+        accountType: acc.accountSubtype || acc.type,
+        name: acc.name,
+        owner: acc.owner,
+        balance,
+        month: snap?.month || "",
+      };
+    });
 
-    const history = await Investment.aggregate([
-      { $group: { _id: "$month", total: { $sum: "$balance" } } },
+    const totalPortfolio = accountSummaries.reduce(
+      (sum, a) => sum + (a.balance || 0),
+      0
+    );
+
+    // Historical totals — sum of balance snapshots per month.
+    const monthHistory = await PortfolioEntry.aggregate<{
+      _id: string;
+      total: number;
+    }>([
+      { $match: { type: "balance_snapshot" } },
+      {
+        $group: {
+          _id: "$month",
+          total: { $sum: "$amount" },
+        },
+      },
       { $sort: { _id: 1 } },
     ]);
 
-    return success({ accounts: latestByAccount, totalPortfolio, history });
+    return success({
+      accounts: accountSummaries,
+      totalPortfolio,
+      history: monthHistory,
+    });
   } catch (err) {
-    return error(err instanceof Error ? err.message : "Failed to get investment summary");
+    return error(
+      err instanceof Error ? err.message : "Failed to get investment summary"
+    );
   }
 }

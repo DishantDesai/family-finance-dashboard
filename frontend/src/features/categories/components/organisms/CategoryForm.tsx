@@ -7,7 +7,12 @@ import { Select } from "@/shared/atoms/Select/Select";
 import { Button } from "@/shared/atoms/Button/Button";
 import { EmojiPicker } from "@/shared/molecules/EmojiPicker/EmojiPicker";
 import { useCategoryMutation } from "../../hooks/useCategories";
-import type { Category, CreateCategoryDto, CategoryType } from "../../types/category.types";
+import type {
+  Category,
+  CreateCategoryDto,
+  CategoryType,
+  ExpenseType,
+} from "../../types/category.types";
 
 interface CategoryFormProps {
   open: boolean;
@@ -21,11 +26,33 @@ const TYPE_OPTIONS = [
   { value: "both", label: "Both" },
 ];
 
+// Expense-type pills — active styles keyed off the bucket's semantic color.
+const EXPENSE_TYPE_OPTIONS: Array<{
+  value: ExpenseType;
+  label: string;
+  emoji: string;
+  activeClass: string;
+}> = [
+  {
+    value: "need",
+    label: "Need",
+    emoji: "🏠",
+    activeClass: "bg-slate-700 text-white border-slate-700",
+  },
+  {
+    value: "want",
+    label: "Want",
+    emoji: "🎉",
+    activeClass: "bg-amber-500 text-white border-amber-500",
+  },
+];
+
 const defaultForm: CreateCategoryDto = {
   name: "",
   emoji: "🏷️",
   color: "#6366f1",
   type: "expense",
+  expenseType: "need",
 };
 
 export function CategoryForm({ open, onClose, category }: CategoryFormProps) {
@@ -40,6 +67,7 @@ export function CategoryForm({ open, onClose, category }: CategoryFormProps) {
         emoji: category.emoji,
         color: category.color,
         type: category.type,
+        expenseType: category.expenseType ?? "need",
       });
     } else {
       setForm(defaultForm);
@@ -163,6 +191,41 @@ export function CategoryForm({ open, onClose, category }: CategoryFormProps) {
                   setForm((f) => ({ ...f, type: e.target.value as CategoryType }))
                 }
               />
+
+              {/* Expense-type bucket — only relevant when this category tracks spending */}
+              {(form.type === "expense" || form.type === "both") && (
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-sm font-medium text-slate-700">
+                    Expense Type
+                  </label>
+                  <div className="flex flex-wrap gap-2" role="group" aria-label="Expense type">
+                    {EXPENSE_TYPE_OPTIONS.map((opt) => {
+                      const active = (form.expenseType ?? "need") === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            setForm((f) => ({ ...f, expenseType: opt.value }))
+                          }
+                          className={`rounded-full px-3 py-1.5 text-sm font-medium border transition-all ${
+                            active
+                              ? opt.activeClass
+                              : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                          }`}
+                        >
+                          <span className="mr-1">{opt.emoji}</span>
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    Used to classify spending in the Needs vs Wants breakdown.
+                  </p>
+                </div>
+              )}
 
               <div className="flex flex-col gap-1">
                 <label className="text-sm font-medium text-slate-700">Emoji</label>

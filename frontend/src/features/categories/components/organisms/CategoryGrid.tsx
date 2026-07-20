@@ -36,6 +36,11 @@ const typeBadgeClass: Record<string, string> = {
   both: "bg-violet-50 text-violet-600 border-violet-200",
 };
 
+const expenseTypeMeta: Record<string, { label: string; className: string }> = {
+  need: { label: "Need", className: "bg-slate-100 text-slate-600" },
+  want: { label: "Want", className: "bg-amber-50 text-amber-700" },
+};
+
 // ─── Subcategory Drawer ────────────────────────────────────────────────────────
 interface SubcategoryDrawerProps {
   category: Category;
@@ -432,6 +437,18 @@ export function CategoryGrid({ categories, onEdit, onDelete }: CategoryGridProps
               >
                 {typeLabel[cat.type]}
               </span>
+
+              {/* Expense-type (50/30/20 bucket) badge */}
+              {(cat.type === "expense" || cat.type === "both") &&
+                expenseTypeMeta[cat.expenseType ?? "need"] && (
+                  <span
+                    className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full ${
+                      expenseTypeMeta[cat.expenseType ?? "need"].className
+                    }`}
+                  >
+                    {expenseTypeMeta[cat.expenseType ?? "need"].label}
+                  </span>
+                )}
 
               {/* Subcategory trigger button */}
               <button

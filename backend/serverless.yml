@@ -23,6 +23,7 @@ provider:
         - GET
         - POST
         - PUT
+        - PATCH
         - DELETE
         - OPTIONS
       allowedHeaders:
@@ -198,41 +199,165 @@ functions:
           path: /income/stats
           method: GET
 
-  # ─── Investments ─────────────────────────────────────────────────────────
-  getInvestments:
-    handler: src/handlers/investments.getAll
-    events:
-      - httpApi:
-          path: /investments
-          method: GET
-
-  createInvestmentSnapshot:
-    handler: src/handlers/investments.createSnapshot
-    events:
-      - httpApi:
-          path: /investments
-          method: POST
-
-  updateInvestmentSnapshot:
-    handler: src/handlers/investments.updateSnapshot
-    events:
-      - httpApi:
-          path: /investments/{id}
-          method: PUT
-
-  deleteInvestmentSnapshot:
-    handler: src/handlers/investments.removeSnapshot
-    events:
-      - httpApi:
-          path: /investments/{id}
-          method: DELETE
-
+  # ─── Investments (compat shim) ───────────────────────────────────────────
   getInvestmentSummary:
     handler: src/handlers/investments.getSummary
     events:
       - httpApi:
           path: /investments/summary
           method: GET
+
+  # ─── Portfolio Accounts ──────────────────────────────────────────────────
+  getPortfolioAccounts:
+    handler: src/handlers/portfolioAccounts.getAll
+    events:
+      - httpApi:
+          path: /portfolio-accounts
+          method: GET
+
+  createPortfolioAccount:
+    handler: src/handlers/portfolioAccounts.create
+    events:
+      - httpApi:
+          path: /portfolio-accounts
+          method: POST
+
+  updatePortfolioAccount:
+    handler: src/handlers/portfolioAccounts.update
+    events:
+      - httpApi:
+          path: /portfolio-accounts/{id}
+          method: PUT
+
+  deletePortfolioAccount:
+    handler: src/handlers/portfolioAccounts.remove
+    events:
+      - httpApi:
+          path: /portfolio-accounts/{id}
+          method: DELETE
+
+  # ─── Portfolio Entries ───────────────────────────────────────────────────
+  getPortfolioEntriesByAccount:
+    handler: src/handlers/portfolioEntries.getByAccount
+    events:
+      - httpApi:
+          path: /portfolio-accounts/{id}/entries
+          method: GET
+
+  createPortfolioEntry:
+    handler: src/handlers/portfolioEntries.create
+    events:
+      - httpApi:
+          path: /portfolio-entries
+          method: POST
+
+  updatePortfolioEntry:
+    handler: src/handlers/portfolioEntries.update
+    events:
+      - httpApi:
+          path: /portfolio-entries/{id}
+          method: PUT
+
+  deletePortfolioEntry:
+    handler: src/handlers/portfolioEntries.remove
+    events:
+      - httpApi:
+          path: /portfolio-entries/{id}
+          method: DELETE
+
+  getPortfolioSummary:
+    handler: src/handlers/portfolioEntries.getSummary
+    events:
+      - httpApi:
+          path: /portfolio-entries/summary
+          method: GET
+
+  # ─── Recurring Configs ───────────────────────────────────────────────────
+  getRecurringConfigs:
+    handler: src/handlers/recurringConfigs.getAll
+    events:
+      - httpApi:
+          path: /recurring-configs
+          method: GET
+
+  createRecurringConfig:
+    handler: src/handlers/recurringConfigs.create
+    events:
+      - httpApi:
+          path: /recurring-configs
+          method: POST
+
+  updateRecurringConfig:
+    handler: src/handlers/recurringConfigs.update
+    events:
+      - httpApi:
+          path: /recurring-configs/{id}
+          method: PUT
+
+  deleteRecurringConfig:
+    handler: src/handlers/recurringConfigs.remove
+    events:
+      - httpApi:
+          path: /recurring-configs/{id}
+          method: DELETE
+
+  toggleRecurringConfig:
+    handler: src/handlers/recurringConfigs.toggle
+    events:
+      - httpApi:
+          path: /recurring-configs/{id}/toggle
+          method: PATCH
+
+  # ─── Cron ────────────────────────────────────────────────────────────────
+  processRecurringInvestments:
+    handler: src/handlers/cron.processRecurring
+    timeout: 60
+    events:
+      - schedule: cron(0 6 * * ? *)   # 6am UTC daily (2am EDT)
+
+  # ─── Contribution Rooms ──────────────────────────────────────────────────
+  getContributionRooms:
+    handler: src/handlers/contributionRooms.getAll
+    events:
+      - httpApi:
+          path: /contribution-rooms
+          method: GET
+
+  upsertContributionRoom:
+    handler: src/handlers/contributionRooms.upsert
+    events:
+      - httpApi:
+          path: /contribution-rooms
+          method: POST
+
+  deleteContributionRoom:
+    handler: src/handlers/contributionRooms.remove
+    events:
+      - httpApi:
+          path: /contribution-rooms/{id}
+          method: DELETE
+
+  # ─── Investment Goals ────────────────────────────────────────────────────
+  getInvestmentGoals:
+    handler: src/handlers/investmentGoals.getAll
+    events:
+      - httpApi:
+          path: /investment-goals
+          method: GET
+
+  upsertInvestmentGoal:
+    handler: src/handlers/investmentGoals.upsert
+    events:
+      - httpApi:
+          path: /investment-goals
+          method: POST
+
+  deleteInvestmentGoal:
+    handler: src/handlers/investmentGoals.remove
+    events:
+      - httpApi:
+          path: /investment-goals/{id}
+          method: DELETE
 
   # ─── Goals ───────────────────────────────────────────────────────────────
   getGoals:

@@ -36,18 +36,21 @@ export type GoalPriority = (typeof GOAL_PRIORITIES)[number];
 export const CATEGORY_TYPES = ["expense", "income", "both"] as const;
 export type CategoryType = (typeof CATEGORY_TYPES)[number];
 
+export const EXPENSE_TYPES = ["need", "want"] as const;
+export type ExpenseType = (typeof EXPENSE_TYPES)[number];
+
 export const DEFAULT_CATEGORIES = [
-  { name: "Groceries", emoji: "🛒", color: "#059669", type: "expense" },
-  { name: "Rent", emoji: "🏠", color: "#4f46e5", type: "expense" },
-  { name: "Utilities", emoji: "⚡", color: "#d97706", type: "expense" },
-  { name: "Transport", emoji: "🚗", color: "#0891b2", type: "expense" },
-  { name: "Dining", emoji: "🍽️", color: "#db2777", type: "expense" },
-  { name: "Entertainment", emoji: "🎬", color: "#7c3aed", type: "expense" },
-  { name: "Healthcare", emoji: "💊", color: "#dc2626", type: "expense" },
-  { name: "Shopping", emoji: "🛍️", color: "#ea580c", type: "expense" },
-  { name: "Family Support", emoji: "❤️", color: "#e11d48", type: "expense" },
-  { name: "Salary", emoji: "💼", color: "#16a34a", type: "income" },
-  { name: "Bonus", emoji: "🎁", color: "#ca8a04", type: "income" },
-  { name: "Dividend", emoji: "📈", color: "#0d9488", type: "income" },
-  { name: "Other", emoji: "📦", color: "#64748b", type: "both" },
+  { name: "Groceries", emoji: "🛒", color: "#059669", type: "expense", expenseType: "need" },
+  { name: "Rent", emoji: "🏠", color: "#4f46e5", type: "expense", expenseType: "need" },
+  { name: "Utilities", emoji: "⚡", color: "#d97706", type: "expense", expenseType: "need" },
+  { name: "Transport", emoji: "🚗", color: "#0891b2", type: "expense", expenseType: "need" },
+  { name: "Dining", emoji: "🍽️", color: "#db2777", type: "expense", expenseType: "want" },
+  { name: "Entertainment", emoji: "🎬", color: "#7c3aed", type: "expense", expenseType: "want" },
+  { name: "Healthcare", emoji: "💊", color: "#dc2626", type: "expense", expenseType: "need" },
+  { name: "Shopping", emoji: "🛍️", color: "#ea580c", type: "expense", expenseType: "want" },
+  { name: "Family Support", emoji: "❤️", color: "#e11d48", type: "expense", expenseType: "need" },
+  { name: "Salary", emoji: "💼", color: "#16a34a", type: "income", expenseType: "need" },
+  { name: "Bonus", emoji: "🎁", color: "#ca8a04", type: "income", expenseType: "need" },
+  { name: "Dividend", emoji: "📈", color: "#0d9488", type: "income", expenseType: "need" },
+  { name: "Other", emoji: "📦", color: "#64748b", type: "both", expenseType: "want" },
 ] as const;

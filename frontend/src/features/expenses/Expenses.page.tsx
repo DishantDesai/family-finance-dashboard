@@ -37,6 +37,7 @@ import {
   type TransactionKind,
 } from "./components/organisms/TransactionForm";
 import { RecurringExpenses } from "./components/organisms/RecurringExpenses";
+import { SpendingRuleCard } from "./components/organisms/SpendingRuleCard";
 import type { Expense } from "./types/expense.types";
 import type { Income } from "@/features/income/types/income.types";
 import type { Owner, IncomeType } from "@/lib/constants/enums";
@@ -322,6 +323,13 @@ export function ExpensesPage() {
             onPeriodChange={setPeriod}
             activeCategoryId={filters.categoryId}
             onCategoryClick={setCategoryFilter}
+          />
+
+          {/* ── 50/30/20 spending rule breakdown ───────────────────────────── */}
+          <SpendingRuleCard
+            expenses={monthExpenses}
+            income={incomeMonthTotal}
+            month={selectedMonth}
           />
 
           {/* ── Recurring (expense-only, unchanged) ────────────────────────── */}

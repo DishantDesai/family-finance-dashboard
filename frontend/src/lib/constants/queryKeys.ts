@@ -65,6 +65,26 @@ export const QUERY_KEYS = {
     toMonth?: string,
   ) => ["investments", { accountType, fromMonth, toMonth }] as const,
   investmentSummary: () => ["investments", "summary"] as const,
+  investmentTotalSummary: (month: string) =>
+    ["investments", "total-summary", month] as const,
+  // Legacy keys retained until consumers are migrated to the portfolio model.
+  gics: () => ["gics"] as const,
+  savingsAccounts: () => ["savings-accounts"] as const,
+  savingsSnapshots: (accountId: string) =>
+    ["savings-accounts", accountId, "snapshots"] as const,
+  contributionRooms: (year?: number) =>
+    ["contribution-rooms", { year }] as const,
+  investmentGoals: () => ["investment-goals"] as const,
+
+  // New consolidated portfolio model.
+  portfolioAccounts: (type?: string, owner?: string) =>
+    ["portfolio-accounts", { type, owner }] as const,
+  portfolioEntries: (accountId: string, params?: object) =>
+    ["portfolio-accounts", accountId, "entries", params] as const,
+  portfolioSummary: (month: string) =>
+    ["portfolio-entries", "summary", month] as const,
+  recurringConfigs: (accountId?: string) =>
+    ["recurring-configs", { accountId }] as const,
 
   goals: (status?: GoalStatus | "all") => ["goals", { status }] as const,
 

@@ -1,74 +1,124 @@
-export interface KpiData {
+export type ExpenseType = "need" | "want";
+export type HealthGrade = "A" | "B" | "C" | "D" | "F";
+export type OverspendSeverity = "flag" | "warning" | "alert";
+
+export interface KpiSnapshot {
   totalIncome: number;
   totalExpenses: number;
-  totalInvestments: number;
-  surplus: number;
+  cashFlow: number;
   savingsRate: number;
-  prevTotalIncome: number;
-  prevTotalExpenses: number;
+  netWorth: number;
+  budgetAdherence: number;
 }
 
-export interface MonthlyBudgetSummary {
-  _id: string;
-  totalBudget: number;
-  notes: string;
+export interface ThreeMonthAvg {
+  totalIncome: number;
+  totalExpenses: number;
+  cashFlow: number;
+  savingsRate: number;
 }
 
-export interface ExpenseByCategoryItem {
-  _id: string;
-  total: number;
-  cat: { _id: string; name: string; emoji: string; color: string };
+export interface DashboardKpis extends KpiSnapshot {
+  prev: KpiSnapshot;
+  threeMonthAvg: ThreeMonthAvg;
 }
 
-export interface InvestmentSnapshot {
-  _id: string;
-  accountType: string;
-  month: string;
-  balance: number;
-  contribution: number;
+export interface HealthScore {
+  overall: number;
+  grade: HealthGrade;
+  savings: number;
+  budget: number;
+  goals: number;
+  networth: number;
+  weights: { savings: number; budget: number; goals: number; networth: number };
 }
 
-export interface GoalSummary {
-  _id: string;
-  name: string;
-  targetAmount: number;
-  savedAmount: number;
-  priority: string;
-  category: string;
+export interface NeedsWantsSplit {
+  needsAmount: number;
+  wantsAmount: number;
+  savingsInvestmentAmount: number;
+  needsPct: number;
+  wantsPct: number;
+  savingsPct: number;
+  targets: { needs: number; wants: number; savings: number };
+}
+
+export interface ExpenseBreakdownItem {
+  categoryId: string;
+  categoryName: string;
   emoji: string;
   color: string;
-  targetDate?: string;
-  status: string;
+  expenseType: ExpenseType;
+  actual: number;
+  budgeted: number;
+  variance: number;
+  overspent: boolean;
 }
 
-export interface RecentTransaction {
+export interface OverspendingFlag {
+  categoryName: string;
+  emoji: string;
+  actual: number;
+  budgeted: number;
+  triggers: string[];
+  severity: OverspendSeverity;
+}
+
+export interface GoalSummaryItem {
   _id: string;
-  amount: number;
-  date: string;
-  notes: string;
-  month: string;
-  owner?: string;
-  type?: string;
-  source?: string;
-  categoryId?: { name: string; emoji: string; color: string };
+  name: string;
+  emoji: string;
+  color: string;
+  targetAmount: number;
+  savedAmount: number;
+  targetDate: string | null;
+  progress: number;
+  requiredMonthlyPace: number;
+  onTrack: boolean;
 }
 
-export interface ChartHistoryItem {
+export interface InvestmentAccountItem {
+  accountId: string;
+  name: string;
+  type: string;
+  owner: string;
+  latestBalance: number;
+}
+
+export interface IncomeSourceItem {
+  source: string;
+  owner: string;
+  amount: number;
+}
+
+export interface TrendData {
   months: string[];
-  income: Array<{ _id: { month: string; owner: string }; total: number }>;
-  expenses: Array<{ _id: string; total: number }>;
+  income: number[];
+  expenses: number[];
+  savingsRate: number[];
+  netWorth: number[];
+}
+
+export interface YtdSummary {
+  totalIncome: number;
+  totalExpenses: number;
+  cashFlow: number;
+  savingsRate: number;
+  netWorth: number;
+  months: string[];
 }
 
 export interface DashboardSummary {
   month: string;
-  kpis: KpiData;
-  monthlyBudget: MonthlyBudgetSummary | null;
-  expensesByCategory: ExpenseByCategoryItem[];
-  goals: GoalSummary[];
-  investments: InvestmentSnapshot[];
-  recentTransactions: {
-    expenses: RecentTransaction[];
-    income: RecentTransaction[];
-  };
-  chartHistory: ChartHistoryItem;
+  narrative: string;
+  kpis: DashboardKpis;
+  healthScore: HealthScore;
+  needsWantsSplit: NeedsWantsSplit;
+  expenseBreakdown: ExpenseBreakdownItem[];
+  overspendingFlags: OverspendingFlag[];
+  goalsSummary: GoalSummaryItem[];
+  investmentAccounts: InvestmentAccountItem[];
+  incomeSources: IncomeSourceItem[];
+  trendData: TrendData;
+  ytd: YtdSummary;
 }

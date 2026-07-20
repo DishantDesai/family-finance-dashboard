@@ -1,5 +1,10 @@
 import { Schema, model, Document } from "mongoose";
-import { CATEGORY_TYPES, CategoryType } from "../config/constants";
+import {
+  CATEGORY_TYPES,
+  CategoryType,
+  EXPENSE_TYPES,
+  ExpenseType,
+} from "../config/constants";
 
 export interface ISubcategory {
   name: string;
@@ -11,6 +16,7 @@ export interface ICategory extends Document {
   emoji: string;
   color: string;
   type: CategoryType;
+  expenseType: ExpenseType;
   isDefault: boolean;
   excludeFromTotals: boolean;
   subcategories: ISubcategory[];
@@ -32,6 +38,7 @@ const CategorySchema = new Schema<ICategory>(
     emoji: { type: String, required: true },
     color: { type: String, required: true },
     type: { type: String, enum: CATEGORY_TYPES, default: "expense" },
+    expenseType: { type: String, enum: EXPENSE_TYPES, default: "need" },
     isDefault: { type: Boolean, default: false },
     excludeFromTotals: { type: Boolean, default: false },
     subcategories: { type: [SubcategorySchema], default: [] },

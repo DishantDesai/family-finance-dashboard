@@ -17,7 +17,7 @@ export async function getAll(event: APIGatewayProxyEventV2) {
     if (categoryId) filter.categoryId = categoryId;
     if (accountId) filter.accountId = accountId;
     const expenses = await Expense.find(filter)
-      .populate("categoryId", "name emoji color excludeFromTotals")
+      .populate("categoryId", "name emoji color excludeFromTotals expenseType")
       .populate("accountId", "name type emoji color lastFour")
       .sort({ date: -1 })
       .lean();
@@ -33,7 +33,7 @@ export async function getRecurringExpenses() {
   try {
     await dbConnect();
     const expenses = await Expense.find({ isRecurring: true })
-      .populate("categoryId", "name emoji color excludeFromTotals")
+      .populate("categoryId", "name emoji color excludeFromTotals expenseType")
       .lean();
     return success(expenses);
   } catch (err) {
@@ -58,7 +58,7 @@ export async function create(event: APIGatewayProxyEventV2) {
       recurringDay?: number;
     }>(event);
     const expense = await Expense.create(body);
-    await expense.populate("categoryId", "name emoji color");
+    await expense.populate("categoryId", "name emoji color expenseType");
     const populated = await expense.populate(
       "accountId",
       "name type emoji color lastFour",
@@ -90,7 +90,7 @@ export async function update(event: APIGatewayProxyEventV2) {
       }>
     >(event);
     const expense = await Expense.findByIdAndUpdate(id, body, { new: true })
-      .populate("categoryId", "name emoji color")
+      .populate("categoryId", "name emoji color expenseType")
       .populate("accountId", "name type emoji color lastFour")
       .lean();
     if (!expense) return error("Expense not found", 404);
