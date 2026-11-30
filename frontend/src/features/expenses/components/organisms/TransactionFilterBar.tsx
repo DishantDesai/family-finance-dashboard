@@ -5,6 +5,7 @@ import { Select } from "@/shared/atoms/Select/Select";
 import { Input } from "@/shared/atoms/Input/Input";
 import { apiClient } from "@/lib/api/client";
 import { useExpenseFilters } from "../../hooks/useExpenseFilters";
+import { useAccounts } from "../../hooks/useAccounts";
 import { useIncomeSources } from "@/features/income/hooks/useIncome";
 import type { Owner, IncomeType } from "@/lib/constants/enums";
 import type { TransactionView } from "./TransactionMonthGroup";
@@ -36,18 +37,24 @@ export function TransactionFilterBar({
   incomeType,
   onIncomeTypeChange,
 }: TransactionFilterBarProps) {
-  const { filters, setOwnerFilter, setCategoryFilter, setSearchText } =
+  const { filters, setOwnerFilter, setCategoryFilter, setAccountFilter, setSearchText } =
     useExpenseFilters();
 
   const { data: categories = [] } = useQuery({
     queryKey: QUERY_KEYS.categories(),
     queryFn: fetchCategories,
   });
+  const { data: accounts = [] } = useAccounts();
   const { data: sources = [] } = useIncomeSources();
 
   const categoryOptions = [
     { value: "", label: "All Categories" },
     ...categories.map((c) => ({ value: c._id, label: `${c.emoji} ${c.name}` })),
+  ];
+
+  const accountOptions = [
+    { value: "", label: "All Accounts" },
+    ...accounts.map((a) => ({ value: a._id, label: `${a.emoji} ${a.name}` })),
   ];
 
   const sourceOptions = [
@@ -81,6 +88,15 @@ export function TransactionFilterBar({
           options={categoryOptions}
           value={filters.categoryId ?? ""}
           onChange={(e) => setCategoryFilter(e.target.value || null)}
+          className="min-w-[180px]"
+        />
+      )}
+
+      {view !== "income" && accounts.length > 0 && (
+        <Select
+          options={accountOptions}
+          value={filters.accountId ?? ""}
+          onChange={(e) => setAccountFilter(e.target.value || null)}
           className="min-w-[180px]"
         />
       )}

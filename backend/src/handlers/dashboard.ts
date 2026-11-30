@@ -528,3 +528,66 @@ export async function getSummary(event: APIGatewayProxyEventV2) {
     );
   }
 }
+
+// ---------------------------------------------------------------------------
+// "This month vs your best month" — unbounded, all-time comparison
+// ---------------------------------------------------------------------------
+
+export interface BestMonthResult {
+  current: { month: string; cashFlow: number } | null;
+  best: { month: string; cashFlow: number } | null;
+}
+
+/**
+ * Compares the requested month's cash flow (income - expenses) to the best
+ * (highest cash flow) month in the entire history, excluding the requested
+ * month itself. Unbounded — no 36-month cap like getTrend/getOverspend,
+ * since "best ever" needs the whole history.
+ *
+ * Deliberately uses the SAME inclusion rule as getSummary's kpis.cashFlow
+ * (all Expense docs, no excludeFromTotals filtering) rather than a stricter
+ * one — the two numbers need to be directly comparable, and kpis.cashFlow
+ * itself doesn't exclude those categories (see totalExpenses in getSummary
+ * above), so introducing a different definition here would make "this
+ * month" and "your best month" silently incomparable.
+ */
+export async function getBestMonth(event: APIGatewayProxyEventV2) {
+  try {
+    await dbConnect();
+    const month = event.queryStringParameters?.month;
+    if (!month) return error("month query param required", 400);
+
+    const [incomeByMonth, expenseByMonth] = await Promise.all([
+      Income.aggregate<MonthTotalRow>([
+        { $group: { _id: "$month", total: { $sum: "$amount" } } },
+      ]),
+      Expense.aggregate<MonthTotalRow>([
+        { $group: { _id: "$month", total: { $sum: "$amount" } } },
+      ]),
+    ]);
+
+    const incomeMap = new Map(incomeByMonth.map((r) => [r._id, r.total]));
+    const expenseMap = new Map(expenseByMonth.map((r) => [r._id, r.total]));
+    const allMonths = new Set([...incomeMap.keys(), ...expenseMap.keys()]);
+
+    const cashFlowByMonth = new Map<string, number>();
+    for (const m of allMonths) {
+      cashFlowByMonth.set(m, (incomeMap.get(m) ?? 0) - (expenseMap.get(m) ?? 0));
+    }
+
+    const current = cashFlowByMonth.has(month)
+      ? { month, cashFlow: cashFlowByMonth.get(month)! }
+      : null;
+
+    let best: { month: string; cashFlow: number } | null = null;
+    for (const [m, cashFlow] of cashFlowByMonth) {
+      if (m === month) continue;
+      if (!best || cashFlow > best.cashFlow) best = { month: m, cashFlow };
+    }
+
+    const result: BestMonthResult = { current, best };
+    return success(result);
+  } catch (err) {
+    return error(err instanceof Error ? err.message : "Failed to get best month");
+  }
+}

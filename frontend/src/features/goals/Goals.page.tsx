@@ -61,7 +61,7 @@ export function GoalsPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Goals"
-        subtitle="Track your family financial goals"
+        subtitle="Track your financial goals"
         showMonthPicker={false}
         actions={
           <Button onClick={handleAddNew} size="sm">

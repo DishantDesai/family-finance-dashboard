@@ -99,6 +99,11 @@ export interface TrendData {
   netWorth: number[];
 }
 
+export interface BestMonthResult {
+  current: { month: string; cashFlow: number } | null;
+  best: { month: string; cashFlow: number } | null;
+}
+
 export interface YtdSummary {
   totalIncome: number;
   totalExpenses: number;

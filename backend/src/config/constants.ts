@@ -1,6 +1,20 @@
 export const OWNERS = ["Dishant", "Jhanvi", "Family"] as const;
 export type Owner = (typeof OWNERS)[number];
 
+/** Owners that are real people (can link a chat account). "Family" is shared, not a person. */
+export const PERSON_OWNERS = ["Dishant", "Jhanvi"] as const satisfies readonly Owner[];
+export type PersonOwner = (typeof PERSON_OWNERS)[number];
+
+/** Chat apps the bot can run on. Adding one means writing an adapter in src/channels/. */
+export const CHAT_CHANNELS = ["telegram", "whatsapp"] as const;
+export type ChatChannel = (typeof CHAT_CHANNELS)[number];
+
+/**
+ * Single-household today. Chat settings and person links are already keyed by
+ * household so multi-tenancy (FFD-38) can be added without a data migration.
+ */
+export const DEFAULT_HOUSEHOLD_ID = "home";
+
 export const INCOME_TYPES = ["salary", "bonus", "dividend", "other"] as const;
 export type IncomeType = (typeof INCOME_TYPES)[number];
 

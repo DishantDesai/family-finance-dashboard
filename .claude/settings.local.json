@@ -14,7 +14,25 @@
       "Bash(echo \"EXIT: $?\")",
       "Bash(npx eslint *)",
       "Bash(echo \"dashboard exit: $?\")",
-      "Bash(./node_modules/.bin/tsc --noEmit)"
+      "Bash(./node_modules/.bin/tsc --noEmit)",
+      "Bash(npm ls *)",
+      "Bash(npm install *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:4000/dashboard/summary?month=2026-07 --max-time 3)",
+      "Bash(curl *)",
+      "Skill(run)",
+      "Read(//private/tmp/claude-501/bundled-skills/**)",
+      "Bash(find / -iname \"chromium-cli*\" -maxdepth 6)",
+      "Bash(python3 -m json.tool)",
+      "Bash(lsof *)",
+      "Read(//tmp/**)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(d['data']['healthScore']\\)\")",
+      "Bash(node *)",
+      "Bash(python3 -c ' *)",
+      "Bash(echo \"exit:$?\")",
+      "Bash(npx --no-install playwright --version)",
+      "Read(//dev/**)",
+      "Bash(npx tsx *)",
+      "Bash(cat)"
     ]
   }
 }

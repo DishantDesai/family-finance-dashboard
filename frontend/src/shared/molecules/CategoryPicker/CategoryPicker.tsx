@@ -591,10 +591,12 @@ export function CategoryPicker({
 
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-sm font-medium text-slate-700">
-        {label}
-        {required && <span className="text-rose-400 ml-0.5">*</span>}
-      </label>
+      {label && (
+        <label className="text-sm font-medium text-slate-700">
+          {label}
+          {required && <span className="text-rose-400 ml-0.5">*</span>}
+        </label>
+      )}
 
       <button
         type="button"

@@ -1,10 +1,8 @@
 import type { Owner, IncomeType, AccountType, GoalStatus } from "./enums";
 
 /**
- * Query keys for React Query cache management in the family finance dashboard.
-/**
- * Query keys for React Query cache management in the family finance dashboard.
- * 
+ * Query keys for React Query cache management in the finance dashboard.
+ *
  * Each key is a factory function that generates a unique cache key array for different data queries.
  * Cache keys are organized hierarchically by feature domain (dashboard, expenses, income, etc.)
  * to enable selective cache invalidation and organized query management.
@@ -43,9 +41,10 @@ import type { Owner, IncomeType, AccountType, GoalStatus } from "./enums";
  */
 export const QUERY_KEYS = {
   dashboard: (month: string) => ["dashboard", "summary", month] as const,
+  bestMonth: (month: string) => ["dashboard", "best-month", month] as const,
 
-  expenses: (month?: string, owner?: Owner | "all", categoryId?: string) =>
-    ["expenses", { month, owner, categoryId }] as const,
+  expenses: (month?: string, owner?: Owner | "all", categoryId?: string, accountId?: string) =>
+    ["expenses", { month, owner, categoryId, accountId }] as const,
   expensesMonthlyTotals: (month: string) =>
     ["expenses", "monthly-totals", month] as const,
   expenseStats: (from?: string, to?: string, owner?: string) =>
@@ -104,4 +103,10 @@ export const QUERY_KEYS = {
 
   aiInsightHistory: () => ["ai", "insights", "history"] as const,
   aiInsight: (month: string) => ["ai", "insights", month] as const,
+
+  importBatches: () => ["imports", "list"] as const,
+  importBatch: (id: string) => ["imports", id] as const,
+
+  subscriptions: () => ["subscriptions", "list"] as const,
+  subscriptionCandidates: () => ["subscriptions", "candidates"] as const,
 } as const;

@@ -34,6 +34,7 @@ export async function getRecurringExpenses() {
     await dbConnect();
     const expenses = await Expense.find({ isRecurring: true })
       .populate("categoryId", "name emoji color excludeFromTotals expenseType")
+      .populate("accountId", "name type emoji color lastFour")
       .lean();
     return success(expenses);
   } catch (err) {
@@ -56,6 +57,7 @@ export async function create(event: APIGatewayProxyEventV2) {
       month: string;
       isRecurring?: boolean;
       recurringDay?: number;
+      accountId?: string | null;
     }>(event);
     const expense = await Expense.create(body);
     await expense.populate("categoryId", "name emoji color expenseType");

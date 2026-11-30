@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { PageHeader } from "@/layout/PageHeader";
 import { MonthNavigator } from "@/shared/molecules/MonthNavigator/MonthNavigator";
 import { Skeleton } from "@/shared/atoms/Skeleton/Skeleton";
+import { WidgetGrid } from "@/shared/organisms/WidgetGrid";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { setSelectedMonth } from "@/store/slices/uiSlice";
 import { useDashboard } from "./hooks/useDashboard";
@@ -13,7 +14,12 @@ import { IncomeSourcesCard } from "./components/organisms/IncomeSourcesCard";
 import { InvestmentAccountsCard } from "./components/organisms/InvestmentAccountsCard";
 import { InsightsCard } from "./components/organisms/InsightsCard";
 import { TrendChartCard } from "./components/organisms/TrendChartCard";
+import { MoneyFlowSankeyCard } from "./components/organisms/MoneyFlowSankeyCard";
+import { NetWorthTimelineCard } from "./components/organisms/NetWorthTimelineCard";
+import { NetWorthXrayCard } from "./components/organisms/NetWorthXrayCard";
+import { BestMonthCompareCard } from "./components/organisms/BestMonthCompareCard";
 import { StatPill } from "./components/molecules/StatPill";
+import { SubscriptionsCard } from "./components/organisms/SubscriptionsCard";
 
 type OwnerFilter = "Family" | "Dishant" | "Jhanvi";
 type TimeMode = "month" | "3month" | "ytd";
@@ -82,7 +88,7 @@ export function DashboardPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Dashboard"
-        subtitle="Your family financial overview"
+        subtitle="Your financial overview"
         showMonthPicker={false}
         actions={
           <MonthNavigator
@@ -121,92 +127,159 @@ export function DashboardPage() {
         <>
           <NarrativeBanner narrative={data.narrative} month={data.month} />
 
-          {/* Health card (tall) + stat pills + breakdown/goals */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_1fr]">
-            <FinancialHealthCard
-              health={data.healthScore}
-              trend={data.trendData}
-              budgetAdherence={data.kpis.budgetAdherence}
-              netWorth={data.kpis.netWorth}
-              prevNetWorth={data.kpis.prev.netWorth}
-              goals={data.goalsSummary}
-              overspendingFlags={data.overspendingFlags}
-            />
-
-            <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-4">
-                <StatPill
-                  label="Net Worth"
-                  value={data.kpis.netWorth}
-                  format="currency"
-                  delta={data.kpis.netWorth - data.kpis.prev.netWorth}
-                  context="vs last month"
-                  accent="#10b981"
-                  index={0}
-                />
-                <StatPill
-                  label="Cash Flow"
-                  value={pillFigures.cashFlow}
-                  format="currency"
-                  delta={
-                    pillFigures.showDelta
-                      ? data.kpis.cashFlow - data.kpis.prev.cashFlow
-                      : undefined
-                  }
-                  context={pillFigures.context}
-                  accent="#6366f1"
-                  index={1}
-                />
-                <StatPill
-                  label="Savings Rate"
-                  value={pillFigures.savingsRate}
-                  format="percent"
-                  delta={
-                    pillFigures.showDelta
-                      ? data.kpis.savingsRate - data.kpis.prev.savingsRate
-                      : undefined
-                  }
-                  deltaUnit="pp"
-                  context={pillFigures.context}
-                  accent="#f59e0b"
-                  index={2}
-                />
-                <StatPill
-                  label="Budget Adherence"
-                  value={data.kpis.budgetAdherence}
-                  format="percent"
-                  context={data.kpis.budgetAdherence <= 100 ? "under budget" : "over budget"}
-                  valueColor={data.kpis.budgetAdherence <= 100 ? "#059669" : "#e11d48"}
-                  accent="#ec4899"
-                  index={3}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <ExpenseBreakdownCard
-                  breakdown={data.expenseBreakdown}
-                  split={data.needsWantsSplit}
-                />
-                <GoalsCard goals={data.goalsSummary} />
-              </div>
-            </div>
-          </div>
-
-          {/* Income + investments */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <IncomeSourcesCard sources={incomeSources} />
-            <InvestmentAccountsCard accounts={investmentAccounts} />
-          </div>
-
-          {/* Trend charts */}
-          <TrendChartCard trend={data.trendData} />
-
-          {/* Insights */}
-          <InsightsCard
-            kpis={data.kpis}
-            trend={data.trendData}
-            overspendingFlags={data.overspendingFlags}
-            goals={data.goalsSummary}
+          <WidgetGrid
+            storageKey="dashboard-widget-layout-v1"
+            items={[
+              {
+      id: "financial-health",
+      title: "Financial Health",
+      size: "full",
+      node: (
+        <FinancialHealthCard
+          health={data.healthScore}
+          trend={data.trendData}
+          budgetAdherence={data.kpis.budgetAdherence}
+          netWorth={data.kpis.netWorth}
+          prevNetWorth={data.kpis.prev.netWorth}
+          goals={data.goalsSummary}
+          overspendingFlags={data.overspendingFlags}
+        />
+      ),
+    },
+    {
+      id: "kpi-stats",
+      title: "Key Stats",
+      size: "full",
+      node: (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <StatPill
+            label="Net Worth"
+            value={data.kpis.netWorth}
+            format="currency"
+            delta={data.kpis.netWorth - data.kpis.prev.netWorth}
+            context="vs last month"
+            accent="#10b981"
+            index={0}
+          />
+          <StatPill
+            label="Cash Flow"
+            value={pillFigures.cashFlow}
+            format="currency"
+            delta={
+              pillFigures.showDelta ? data.kpis.cashFlow - data.kpis.prev.cashFlow : undefined
+            }
+            context={pillFigures.context}
+            accent="#6366f1"
+            index={1}
+          />
+          <StatPill
+            label="Savings Rate"
+            value={pillFigures.savingsRate}
+            format="percent"
+            delta={
+              pillFigures.showDelta
+                ? data.kpis.savingsRate - data.kpis.prev.savingsRate
+                : undefined
+            }
+            deltaUnit="pp"
+            context={pillFigures.context}
+            accent="#f59e0b"
+            index={2}
+          />
+          <StatPill
+            label="Budget Adherence"
+            value={data.kpis.budgetAdherence}
+            format="percent"
+            context={data.kpis.budgetAdherence <= 100 ? "under budget" : "over budget"}
+            valueColor={data.kpis.budgetAdherence <= 100 ? "#059669" : "#e11d48"}
+            accent="#ec4899"
+            index={3}
+          />
+        </div>
+      ),
+    },
+    {
+      id: "expense-breakdown",
+      title: "Expense Breakdown",
+      size: "medium",
+      node: (
+        <ExpenseBreakdownCard breakdown={data.expenseBreakdown} split={data.needsWantsSplit} />
+      ),
+    },
+    {
+      id: "goals",
+      title: "Goals",
+      size: "medium",
+      node: <GoalsCard goals={data.goalsSummary} />,
+    },
+    {
+      id: "subscriptions",
+      title: "Subscriptions",
+      size: "medium",
+      node: <SubscriptionsCard />,
+    },
+    {
+      id: "income-sources",
+      title: "Income Sources",
+      size: "medium",
+      node: <IncomeSourcesCard sources={incomeSources} />,
+    },
+    {
+      id: "investment-accounts",
+      title: "Investment Accounts",
+      size: "medium",
+      node: <InvestmentAccountsCard accounts={investmentAccounts} />,
+    },
+    {
+      id: "trend-chart",
+      title: "Trend Chart",
+      size: "full",
+      node: <TrendChartCard trend={data.trendData} />,
+    },
+    {
+      id: "insights",
+      title: "Insights",
+      size: "full",
+      node: (
+        <InsightsCard
+          kpis={data.kpis}
+          trend={data.trendData}
+          overspendingFlags={data.overspendingFlags}
+          goals={data.goalsSummary}
+        />
+      ),
+    },
+    {
+      id: "money-flow-sankey",
+      title: "Money Flow",
+      size: "full",
+      defaultVisible: false,
+      node: <MoneyFlowSankeyCard summary={data} />,
+    },
+    {
+      id: "net-worth-timeline",
+      title: "Net Worth Timeline",
+      size: "full",
+      defaultVisible: false,
+      node: <NetWorthTimelineCard trend={data.trendData} goals={data.goalsSummary} />,
+    },
+    {
+      id: "net-worth-xray",
+      title: "Net Worth X-Ray",
+      size: "medium",
+      defaultVisible: false,
+      node: (
+        <NetWorthXrayCard netWorth={data.kpis.netWorth} investmentAccounts={data.investmentAccounts} />
+      ),
+    },
+    {
+      id: "best-month-compare",
+      title: "Best Month Ever",
+      size: "medium",
+      defaultVisible: false,
+      node: <BestMonthCompareCard month={data.month} />,
+    },
+            ]}
           />
         </>
       )}

@@ -42,6 +42,9 @@ custom:
     target: node20
     platform: node
     concurrency: 10
+    exclude:
+      - "@napi-rs/canvas" # native addon (.node binary) — esbuild can't bundle it, must ship as a real node_modules dep
+      - "pdf-parse" # ships a pdf.worker.mjs asset file it resolves relative to its own package dir at runtime — bundling breaks that path
   serverless-offline:
     httpPort: 4000
     lambdaPort: 4001
@@ -54,6 +57,13 @@ functions:
     events:
       - httpApi:
           path: /dashboard/summary
+          method: GET
+
+  getBestMonth:
+    handler: src/handlers/dashboard.getBestMonth
+    events:
+      - httpApi:
+          path: /dashboard/best-month
           method: GET
 
   # ─── Expenses ────────────────────────────────────────────────────────────
@@ -525,3 +535,127 @@ functions:
       - httpApi:
           path: /ai/insights/{month}
           method: GET
+
+  # ─── Widget Layout (dashboard bento grid persistence) ───────────────────
+  getWidgetLayout:
+    handler: src/handlers/widgetLayout.getLayout
+    events:
+      - httpApi:
+          path: /widget-layout/{gridKey}
+          method: GET
+
+  setWidgetLayout:
+    handler: src/handlers/widgetLayout.setLayout
+    events:
+      - httpApi:
+          path: /widget-layout/{gridKey}
+          method: PUT
+
+  resetWidgetLayout:
+    handler: src/handlers/widgetLayout.resetLayout
+    events:
+      - httpApi:
+          path: /widget-layout/{gridKey}
+          method: DELETE
+
+  # ─── Subscriptions ───────────────────────────────────────────────────────
+  getSubscriptions:
+    handler: src/handlers/subscriptions.getAll
+    events:
+      - httpApi:
+          path: /subscriptions
+          method: GET
+
+  createSubscription:
+    handler: src/handlers/subscriptions.create
+    events:
+      - httpApi:
+          path: /subscriptions
+          method: POST
+
+  updateSubscription:
+    handler: src/handlers/subscriptions.update
+    events:
+      - httpApi:
+          path: /subscriptions/{id}
+          method: PUT
+
+  deleteSubscription:
+    handler: src/handlers/subscriptions.remove
+    events:
+      - httpApi:
+          path: /subscriptions/{id}
+          method: DELETE
+
+  getSubscriptionCandidates:
+    handler: src/handlers/subscriptions.getCandidates
+    events:
+      - httpApi:
+          path: /subscriptions/candidates
+          method: GET
+
+  dismissSubscriptionCandidate:
+    handler: src/handlers/subscriptions.dismissCandidate
+    events:
+      - httpApi:
+          path: /subscriptions/candidates/dismiss
+          method: POST
+
+  restoreSubscriptionCandidates:
+    handler: src/handlers/subscriptions.restoreDismissed
+    events:
+      - httpApi:
+          path: /subscriptions/candidates/dismissed
+          method: DELETE
+
+  # ─── Statement Import ────────────────────────────────────────────────────
+  createImportBatch:
+    handler: src/handlers/imports.create
+    memorySize: 512
+    events:
+      - httpApi:
+          path: /imports
+          method: POST
+
+  listImportBatches:
+    handler: src/handlers/imports.list
+    events:
+      - httpApi:
+          path: /imports
+          method: GET
+
+  getImportBatch:
+    handler: src/handlers/imports.getOne
+    events:
+      - httpApi:
+          path: /imports/{id}
+          method: GET
+
+  setImportMapping:
+    handler: src/handlers/imports.setMapping
+    memorySize: 512
+    events:
+      - httpApi:
+          path: /imports/{id}/mapping
+          method: PUT
+
+  updateImportRow:
+    handler: src/handlers/imports.updateRow
+    events:
+      - httpApi:
+          path: /imports/{id}/rows/{rowId}
+          method: PATCH
+
+  commitImportBatch:
+    handler: src/handlers/imports.commit
+    events:
+      - httpApi:
+          path: /imports/{id}/commit
+          method: POST
+
+  deleteImportBatch:
+    handler: src/handlers/imports.remove
+    events:
+      - httpApi:
+          path: /imports/{id}
+          method: DELETE

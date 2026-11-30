@@ -12,10 +12,15 @@ import {
 } from "../api/expenses.api";
 import type { CreateExpenseDto } from "../types/expense.types";
 
-export function useExpenses(month?: string, owner?: Owner | "all", categoryId?: string | null) {
+export function useExpenses(
+  month?: string,
+  owner?: Owner | "all",
+  categoryId?: string | null,
+  accountId?: string | null
+) {
   return useQuery({
-    queryKey: QUERY_KEYS.expenses(month, owner, categoryId ?? undefined),
-    queryFn: () => getExpenses(month, owner, categoryId),
+    queryKey: QUERY_KEYS.expenses(month, owner, categoryId ?? undefined, accountId ?? undefined),
+    queryFn: () => getExpenses(month, owner, categoryId, accountId),
   });
 }
 

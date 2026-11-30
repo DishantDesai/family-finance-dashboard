@@ -12,6 +12,8 @@ const Budgets = lazy(() => import("@/features/budgets/Budgets.page").then(m => (
 const Categories = lazy(() => import("@/features/categories/Categories.page").then(m => ({ default: m.CategoriesPage })));
 const Accounts = lazy(() => import("@/features/accounts/Accounts.page").then(m => ({ default: m.AccountsPage })));
 const AIInsights = lazy(() => import("@/features/ai-insights/AIInsights.page").then(m => ({ default: m.AIInsightsPage })));
+const Subscriptions = lazy(() => import("@/features/subscriptions/Subscriptions.page").then(m => ({ default: m.SubscriptionsPage })));
+const Import = lazy(() => import("@/features/imports/Import.page").then(m => ({ default: m.ImportPage })));
 
 function PageLoader() {
   return (
@@ -34,6 +36,8 @@ export function AppRoutes() {
         <Route path="/categories" element={<Suspense fallback={<PageLoader />}><Categories /></Suspense>} />
         <Route path="/accounts" element={<Suspense fallback={<PageLoader />}><Accounts /></Suspense>} />
         <Route path="/ai-insights" element={<Suspense fallback={<PageLoader />}><AIInsights /></Suspense>} />
+        <Route path="/subscriptions" element={<Suspense fallback={<PageLoader />}><Subscriptions /></Suspense>} />
+        <Route path="/import"element={<Suspense fallback={<PageLoader />}><Import /></Suspense>} />
       </Route>
     </Routes>
   );

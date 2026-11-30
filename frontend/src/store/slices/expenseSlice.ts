@@ -4,6 +4,7 @@ import type { Owner } from "@/lib/constants/enums";
 interface ExpenseFilters {
   owner: Owner | "all";
   categoryId: string | null;
+  accountId: string | null;
   searchText: string;
 }
 
@@ -14,7 +15,7 @@ interface ExpenseState {
 }
 
 const initialState: ExpenseState = {
-  filters: { owner: "all", categoryId: null, searchText: "" },
+  filters: { owner: "all", categoryId: null, accountId: null, searchText: "" },
   sortBy: "date",
   sortDir: "desc",
 };
@@ -29,6 +30,9 @@ const expenseSlice = createSlice({
     setCategoryFilter(state, action: PayloadAction<string | null>) {
       state.filters.categoryId = action.payload;
     },
+    setAccountFilter(state, action: PayloadAction<string | null>) {
+      state.filters.accountId = action.payload;
+    },
     setSearchText(state, action: PayloadAction<string>) {
       state.filters.searchText = action.payload;
     },
@@ -42,6 +46,12 @@ const expenseSlice = createSlice({
   },
 });
 
-export const { setOwnerFilter, setCategoryFilter, setSearchText, setSort, resetFilters } =
-  expenseSlice.actions;
+export const {
+  setOwnerFilter,
+  setCategoryFilter,
+  setAccountFilter,
+  setSearchText,
+  setSort,
+  resetFilters,
+} = expenseSlice.actions;
 export default expenseSlice.reducer;

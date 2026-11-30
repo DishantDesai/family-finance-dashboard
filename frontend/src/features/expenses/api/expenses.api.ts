@@ -30,12 +30,14 @@ export interface ExpenseStats {
 export async function getExpenses(
   month?: string,
   owner?: Owner | "all",
-  categoryId?: string | null
+  categoryId?: string | null,
+  accountId?: string | null
 ): Promise<Expense[]> {
   const params: Record<string, string> = {};
   if (month) params.month = month;
   if (owner && owner !== "all") params.owner = owner;
   if (categoryId) params.categoryId = categoryId;
+  if (accountId) params.accountId = accountId;
 
   const res = await apiClient.get<{ data: Expense[] }>("/expenses", { params });
   return res.data.data;

@@ -32,6 +32,7 @@ import {
   type TransactionView,
 } from "./components/organisms/TransactionMonthGroup";
 import { TransactionViewToggle } from "./components/organisms/TransactionViewToggle";
+import { TransactionFeed } from "./components/organisms/TransactionFeed";
 import {
   TransactionForm,
   type TransactionKind,
@@ -60,6 +61,7 @@ export function ExpensesPage() {
     selectedMonth,
     filters.owner,
     filters.categoryId,
+    filters.accountId,
   );
   const { data: expStatsData, isLoading: expStatsLoading } = useExpenseStats(
     range?.from,
@@ -191,7 +193,7 @@ export function ExpensesPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Transactions"
-        subtitle="Track your family's income and expenses"
+        subtitle="Track your income and expenses"
         showMonthPicker={false}
         actions={
           <Button onClick={handleAddNew} size="sm">
@@ -349,6 +351,7 @@ export function ExpensesPage() {
                   all: monthExpenses.length + monthIncome.length,
                   income: monthIncome.length,
                   expense: monthExpenses.length,
+                  journal: monthExpenses.length + monthIncome.length,
                 }}
               />
               <MonthNavigator
@@ -373,6 +376,17 @@ export function ExpensesPage() {
                 title="No transactions this month"
                 description="Add an entry or navigate to another month."
                 icon="🧾"
+              />
+            ) : view === "journal" ? (
+              <TransactionFeed
+                expenses={monthExpenses}
+                income={monthIncome}
+                searchText={filters.searchText}
+                onEditExpense={handleEditExpense}
+                onDeleteExpense={(id) => setDeleting({ kind: "expense", id })}
+                onEditIncome={handleEditIncome}
+                onDeleteIncome={(id) => setDeleting({ kind: "income", id })}
+                onAddForDate={handleAddForDate}
               />
             ) : (
               <TransactionMonthGroup

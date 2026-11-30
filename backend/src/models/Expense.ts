@@ -9,6 +9,8 @@ export interface IExpense extends Document {
   subcategory: string;
   date: Date;
   notes: string;
+  // Raw merchant text from an imported statement; empty for manually entered expenses.
+  description: string;
   month: string;
   isRecurring: boolean;
   recurringDay: number;
@@ -25,6 +27,7 @@ const ExpenseSchema = new Schema<IExpense>(
     subcategory: { type: String, default: "" },
     date: { type: Date, required: true },
     notes: { type: String, default: "" },
+    description: { type: String, default: "" },
     month: { type: String, required: true, match: /^\d{4}-\d{2}$/ },
     isRecurring: { type: Boolean, default: false },
     recurringDay: { type: Number, min: 1, max: 28, default: 1 },

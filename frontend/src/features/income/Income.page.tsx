@@ -112,7 +112,7 @@ export function IncomePage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Income"
-        subtitle="Track all income sources for your family"
+        subtitle="Track all your income sources"
         showMonthPicker={false}
         actions={<Button onClick={handleAddNew} size="sm">+ Add Income</Button>}
       />

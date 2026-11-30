@@ -7,7 +7,7 @@ import { IncomeBlock } from "./IncomeBlock";
 import type { Expense } from "../../types/expense.types";
 import type { Income } from "@/features/income/types/income.types";
 
-export type TransactionView = "all" | "income" | "expense";
+export type TransactionView = "all" | "income" | "expense" | "journal";
 
 interface DateGroup {
   date: string;

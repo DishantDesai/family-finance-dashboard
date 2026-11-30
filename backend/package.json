@@ -9,11 +9,16 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.40.0",
-    "mongoose": "^8.9.0"
+    "@napi-rs/canvas": "^1.0.5",
+    "mongoose": "^8.9.0",
+    "pdf-parse": "^2.4.5",
+    "xlsx": "^0.18.5",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.161",
     "@types/node": "^22.0.0",
+    "@types/pdf-parse": "^1.1.5",
     "serverless": "^3.38.0",
     "serverless-dotenv-plugin": "^6.0.0",
     "serverless-esbuild": "^1.52.0",

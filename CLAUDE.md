@@ -39,6 +39,8 @@ npm run migrate    # ts-node migrate.ts
 MONGODB_URI=mongodb+srv://...
 ANTHROPIC_API_KEY=sk-ant-...
 NODE_ENV=development
+TELEGRAM_BOT_TOKEN=123456:ABC...      # from BotFather
+TELEGRAM_WEBHOOK_SECRET=<random hex> # openssl rand -hex 32; Telegram echoes it on every webhook call
 ```
 
 **frontend/.env**:
@@ -144,3 +146,15 @@ Rules:
 - Before answering architecture or codebase questions, read graphify-out/GRAPH_REPORT.md for god nodes and community structure
 - If graphify-out/wiki/index.md exists, navigate it instead of reading raw files
 - After modifying code files in this session, run `graphify update .` to keep the graph current (AST-only, no API cost)
+
+## Projectboard (work tracking)
+
+Roadmap, decisions and hand-offs for this repo live on the **Projectboard** board for project `FFD` (see `.projectboard.json`). They are not in chat or in `docs/FEATURE_SPEC.md`, which is now historical. A SessionStart hook prints the brief at the start of each session.
+
+- New idea or request that won't be done right now → `projectboard_capture`
+- Starting or finishing an item → `projectboard_move` (in_progress / done)
+- A choice between options → `projectboard_log_decision`, including the rejected options and the reason
+- Before ending a session that touched an item → `projectboard_session_note` (what changed and the next step)
+- Reference items as `FFD-n` in commit messages so the git hook links them
+
+`projectboard/` is a **separate, generic product** (planned SaaS) and lives under its own project, `PB`. Never import finance-dashboard code into it, and keep its three packages (`server`, `mcp`, `web`) independent of each other.

@@ -4,7 +4,7 @@ import type { TransactionView } from "./TransactionMonthGroup";
 interface TransactionViewToggleProps {
   view: TransactionView;
   onChange: (v: TransactionView) => void;
-  counts?: { all: number; income: number; expense: number };
+  counts?: { all: number; income: number; expense: number; journal?: number };
 }
 
 const VIEWS: Array<{
@@ -27,6 +27,11 @@ const VIEWS: Array<{
     label: "Expense",
     activeBg: "bg-gradient-to-r from-rose-500 to-rose-600",
   },
+  {
+    key: "journal",
+    label: "Journal",
+    activeBg: "bg-gradient-to-r from-violet-500 to-violet-600",
+  },
 ];
 
 export function TransactionViewToggle({
@@ -35,7 +40,7 @@ export function TransactionViewToggle({
   counts,
 }: TransactionViewToggleProps) {
   return (
-    <div className="relative inline-grid grid-cols-3 gap-1 p-1 rounded-full bg-slate-100/80 border border-slate-200/80">
+    <div className="relative inline-grid grid-cols-4 gap-1 p-1 rounded-full bg-slate-100/80 border border-slate-200/80">
       {VIEWS.map((v) => {
         const active = view === v.key;
         const count = counts?.[v.key];

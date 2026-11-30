@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --color-ink-950: #07080e;
+  --color-ink-900: #0c0e17;
+  --color-ink-800: #141725;
+  --color-ink-700: #1d2133;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ink-950);
+  }
+  body {
+    @apply min-h-dvh font-sans text-slate-200 antialiased;
+    /* Gradient mesh: fixed so it doesn't scroll with the board. */
+    background:
+      radial-gradient(60rem 40rem at 10% -10%, rgb(99 102 241 / 0.16), transparent 60%),
+      radial-gradient(50rem 35rem at 100% 0%, rgb(236 72 153 / 0.10), transparent 60%),
+      radial-gradient(40rem 30rem at 50% 120%, rgb(16 185 129 / 0.08), transparent 60%),
+      var(--color-ink-950);
+    background-attachment: fixed;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-indigo-400;
+  }
+  ::selection {
+    @apply bg-indigo-500/40;
+  }
+}
+
+@utility glass {
+  @apply border border-white/[0.07] bg-white/[0.035] shadow-[0_1px_0_0_rgb(255_255_255/0.04)_inset,0_20px_40px_-24px_rgb(0_0_0/0.8)] backdrop-blur-xl;
+}
+
+@utility field {
+  @apply w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 transition outline-none focus:border-indigo-400/60 focus:ring-2 focus:ring-indigo-500/20;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 bg-indigo-500 text-white shadow-lg shadow-indigo-500/20 hover:bg-indigo-400;
+}
+
+@utility btn-ghost {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 text-slate-300 hover:bg-white/5 hover:text-white;
+}
+
+@utility skeleton {
+  @apply animate-shimmer rounded-lg bg-[linear-gradient(90deg,rgb(255_255_255/0.03),rgb(255_255_255/0.08),rgb(255_255_255/0.03))] bg-[length:200%_100%];
+}
+
+/* Thin scrollbars inside columns and drawer. */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.12) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

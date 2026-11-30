@@ -5,6 +5,7 @@ import { formatCAD } from "@/lib/helpers/currency";
 import { Avatar } from "@/shared/atoms/Avatar/Avatar";
 import { useExpensesMutation } from "../../hooks/useExpenses";
 import type { Expense, CreateExpenseDto } from "../../types/expense.types";
+import { BillCountdownRing } from "../atoms/BillCountdownRing";
 import toast from "react-hot-toast";
 
 interface RecurringExpensesProps {
@@ -28,6 +29,16 @@ function getCurrentMonthLabel() {
 
 function getCurrentMonthStr() {
   return new Date().toISOString().slice(0, 7);
+}
+
+/** Mirrors the same day-of-month → this-month-or-next-month logic already
+ * used for `postDate` below, just expressed as a day count instead of a date. */
+function getDaysUntilDue(recurringDay: number): number {
+  const today = new Date();
+  const todayDay = today.getDate();
+  if (recurringDay >= todayDay) return recurringDay - todayDay;
+  const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  return daysInMonth - todayDay + recurringDay;
 }
 
 function RecurringCard({
@@ -56,6 +67,7 @@ function RecurringCard({
         amount: expense.amount,
         owner: expense.owner,
         categoryId: expense.categoryId?._id,
+        accountId: expense.accountId?._id ?? null,
         subcategory: expense.subcategory,
         date: postDate,
         notes: expense.notes,
@@ -92,10 +104,15 @@ function RecurringCard({
           >
             {emoji}
           </div>
-          <span className="flex items-center gap-1 text-[10px] font-semibold text-indigo-500 bg-indigo-50 px-2 py-0.5 rounded-full">
-            <RepeatIcon className="h-2.5 w-2.5" />
-            {ordinal(day)}
-          </span>
+          <div className="flex items-center gap-1.5">
+            {!alreadyPostedThisMonth && (
+              <BillCountdownRing daysUntilDue={getDaysUntilDue(day)} size={22} />
+            )}
+            <span className="flex items-center gap-1 text-[10px] font-semibold text-indigo-500 bg-indigo-50 px-2 py-0.5 rounded-full">
+              <RepeatIcon className="h-2.5 w-2.5" />
+              {ordinal(day)}
+            </span>
+          </div>
         </div>
 
         {/* Category + notes */}

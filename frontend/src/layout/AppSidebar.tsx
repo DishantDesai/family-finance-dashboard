@@ -10,9 +10,12 @@ import {
   Landmark,
   ChevronLeft,
   ChevronRight,
+  Upload,
+  Repeat,
 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { toggleSidebar } from "@/store/slices/uiSlice";
+import { FinancialWeather } from "@/shared/organisms/FinancialWeather/FinancialWeather";
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -20,9 +23,11 @@ const NAV_ITEMS = [
   { to: "/investments", label: "Investments", icon: TrendingUp },
   { to: "/goals", label: "Goals", icon: Target },
   { to: "/budgets", label: "Budgets", icon: Wallet },
+  { to: "/subscriptions", label: "Subscriptions", icon: Repeat },
   { to: "/categories", label: "Categories", icon: Tag },
   { to: "/accounts", label: "Accounts", icon: Landmark },
   { to: "/ai-insights", label: "AI Insights", icon: Sparkles },
+  { to: "/import", label: "Import", icon: Upload },
 ];
 
 export function AppSidebar() {
@@ -39,9 +44,12 @@ export function AppSidebar() {
       <div className="flex items-center gap-3 px-4 py-5 border-b border-slate-700">
         <span className="text-2xl">💰</span>
         {open && (
-          <div>
-            <p className="text-sm font-bold leading-tight">Family Finance</p>
-            <p className="text-xs text-slate-400">Dashboard</p>
+          <div className="flex flex-1 items-center justify-between">
+            <div>
+              <p className="text-sm font-bold leading-tight">Finance</p>
+              <p className="text-xs text-slate-400">Dashboard</p>
+            </div>
+            <FinancialWeather />
           </div>
         )}
       </div>
