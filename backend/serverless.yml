@@ -11,9 +11,16 @@ provider:
   stage: ${opt:stage, 'dev'}
   memorySize: 256
   timeout: 29
+  # Lambda versions add one CloudFormation resource per function and we never
+  # roll back single functions, so they are off to stay under the 500-resource
+  # stack limit. Long-term fix: one Lambda per domain (see board).
+  versionFunctions: false
   environment:
     MONGODB_URI: ${env:MONGODB_URI}
     ANTHROPIC_API_KEY: ${env:ANTHROPIC_API_KEY}
+    TELEGRAM_BOT_TOKEN: ${env:TELEGRAM_BOT_TOKEN}
+    TELEGRAM_WEBHOOK_SECRET: ${env:TELEGRAM_WEBHOOK_SECRET}
+    TELEGRAM_WEBHOOK_URL: ${env:TELEGRAM_WEBHOOK_URL, ''}
     NODE_ENV: ${self:provider.stage}
   httpApi:
     cors:
@@ -30,11 +37,26 @@ provider:
         - Content-Type
         - Authorization
 
+# Each function ships only its own handler (+ externals it uses) instead of one
+# shared zip with every handler, which had grown past Lambda's 250 MB unzipped limit.
+package:
+  individually: true
+
 plugins:
   - serverless-esbuild
   - serverless-offline
 
 custom:
+  # Package settings for functions that load pdf-parse (the /imports handlers).
+  # pdf-parse optionally pulls in @napi-rs/canvas, a native binary built for the
+  # deploying machine's OS (macOS) that can't run on Lambda (Linux) anyway. Text
+  # extraction doesn't need it (DOMMatrix comes from src/utils/domMatrixPolyfill.ts),
+  # so leave it out, along with dependency source maps. Patterns only take effect
+  # per function with serverless-esbuild, hence ${self:custom.pdfPackage} below.
+  pdfPackage:
+    patterns:
+      - "!node_modules/**/@napi-rs/**"
+      - "!node_modules/**/*.map"
   esbuild:
     bundle: true
     minify: false
@@ -42,9 +64,10 @@ custom:
     target: node20
     platform: node
     concurrency: 10
-    exclude:
-      - "@napi-rs/canvas" # native addon (.node binary) — esbuild can't bundle it, must ship as a real node_modules dep
-      - "pdf-parse" # ships a pdf.worker.mjs asset file it resolves relative to its own package dir at runtime — bundling breaks that path
+    # Not bundled, but shipped as a real node_modules package: pdf-parse loads a
+    # pdf.worker.mjs file relative to its own package dir at runtime.
+    external:
+      - "pdf-parse"
   serverless-offline:
     httpPort: 4000
     lambdaPort: 4001
@@ -611,6 +634,7 @@ functions:
   # ─── Statement Import ────────────────────────────────────────────────────
   createImportBatch:
     handler: src/handlers/imports.create
+    package: ${self:custom.pdfPackage}
     memorySize: 512
     events:
       - httpApi:
@@ -619,6 +643,7 @@ functions:
 
   listImportBatches:
     handler: src/handlers/imports.list
+    package: ${self:custom.pdfPackage}
     events:
       - httpApi:
           path: /imports
@@ -626,6 +651,7 @@ functions:
 
   getImportBatch:
     handler: src/handlers/imports.getOne
+    package: ${self:custom.pdfPackage}
     events:
       - httpApi:
           path: /imports/{id}
@@ -633,6 +659,7 @@ functions:
 
   setImportMapping:
     handler: src/handlers/imports.setMapping
+    package: ${self:custom.pdfPackage}
     memorySize: 512
     events:
       - httpApi:
@@ -641,6 +668,7 @@ functions:
 
   updateImportRow:
     handler: src/handlers/imports.updateRow
+    package: ${self:custom.pdfPackage}
     events:
       - httpApi:
           path: /imports/{id}/rows/{rowId}
@@ -648,6 +676,7 @@ functions:
 
   commitImportBatch:
     handler: src/handlers/imports.commit
+    package: ${self:custom.pdfPackage}
     events:
       - httpApi:
           path: /imports/{id}/commit
@@ -655,7 +684,42 @@ functions:
 
   deleteImportBatch:
     handler: src/handlers/imports.remove
+    package: ${self:custom.pdfPackage}
     events:
       - httpApi:
           path: /imports/{id}
+          method: DELETE
+
+  # ─── Chat bot webhooks (called by Telegram / WhatsApp, not the browser) ──
+  telegramWebhook:
+    handler: src/handlers/chatWebhooks.telegram
+    events:
+      - httpApi:
+          path: /webhooks/telegram
+          method: POST
+
+  # Settings → Chat bot (FFD-35)
+  chatSettingsGet:
+    handler: src/handlers/chatSettings.getSettings
+    events:
+      - httpApi:
+          path: /chat/settings
+          method: GET
+  chatConnect:
+    handler: src/handlers/chatSettings.connect
+    events:
+      - httpApi:
+          path: /chat/connect
+          method: POST
+  chatDisconnect:
+    handler: src/handlers/chatSettings.disconnect
+    events:
+      - httpApi:
+          path: /chat/disconnect
+          method: POST
+  chatUnlinkMember:
+    handler: src/handlers/chatSettings.unlinkMember
+    events:
+      - httpApi:
+          path: /chat/members/{owner}
           method: DELETE

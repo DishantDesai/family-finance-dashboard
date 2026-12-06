@@ -141,6 +141,7 @@ export class TelegramChannel implements MessagingChannel {
           receivedAt: new Date(msg.date * 1000),
           messageId: String(msg.message_id),
           text: msg.text ?? "",
+          chatTitle: msg.chat.title,
         },
       ];
     }
@@ -209,13 +210,19 @@ export class TelegramChannel implements MessagingChannel {
   }
 
   async edit(chatId: string, messageId: string, message: OutgoingMessage): Promise<void> {
-    await this.call("editMessageText", {
-      chat_id: chatId,
-      message_id: Number(messageId),
-      text: message.text,
-      // Omitting reply_markup removes any existing buttons, which is what we want.
-      reply_markup: toKeyboard(message.buttons),
-    });
+    try {
+      await this.call("editMessageText", {
+        chat_id: chatId,
+        message_id: Number(messageId),
+        text: message.text,
+        // Omitting reply_markup removes any existing buttons, which is what we want.
+        reply_markup: toKeyboard(message.buttons),
+      });
+    } catch (err) {
+      // A double tap can ask for the same text again; Telegram treats that as an error.
+      if (err instanceof Error && err.message.includes("message is not modified")) return;
+      throw err;
+    }
   }
 
   async answerButton(callbackId: string, toast?: string): Promise<void> {
@@ -224,6 +231,23 @@ export class TelegramChannel implements MessagingChannel {
 
   async leaveChat(chatId: string): Promise<void> {
     await this.call("leaveChat", { chat_id: chatId });
+  }
+
+  private username: string | undefined;
+
+  /** The bot's @username, needed to build "add to group" links. */
+  async botUsername(): Promise<string> {
+    if (!this.username) {
+      const me = z.object({ username: z.string() }).parse(await this.call("getMe", {}));
+      this.username = me.username;
+    }
+    return this.username;
+  }
+
+  /** Where Telegram currently sends updates ("" if nowhere). */
+  async webhookUrl(): Promise<string> {
+    const info = z.object({ url: z.string() }).parse(await this.call("getWebhookInfo", {}));
+    return info.url;
   }
 
   /** Point Telegram at our webhook. Used by the setup backend (FFD-35). */

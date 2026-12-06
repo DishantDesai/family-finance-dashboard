@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Upload,
   Repeat,
+  Settings,
 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { toggleSidebar } from "@/store/slices/uiSlice";
@@ -28,6 +29,7 @@ const NAV_ITEMS = [
   { to: "/accounts", label: "Accounts", icon: Landmark },
   { to: "/ai-insights", label: "AI Insights", icon: Sparkles },
   { to: "/import", label: "Import", icon: Upload },
+  { to: "/settings", label: "Settings", icon: Settings },
 ];
 
 export function AppSidebar() {

@@ -1,12 +1,12 @@
-# Graph Report - /Users/dishantdesai/Desktop/Freelancing/family-finance-dashboard  (2026-11-30)
+# Graph Report - /Users/dishantdesai/Desktop/Freelancing/family-finance-dashboard  (2026-12-05)
 
 ## Corpus Check
-- 266 files · ~198,163 words
+- 290 files · ~223,347 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 951 nodes · 1323 edges · 183 communities detected
-- Extraction: 66% EXTRACTED · 34% INFERRED · 0% AMBIGUOUS · INFERRED: 455 edges (avg confidence: 0.8)
+- 1084 nodes · 1619 edges · 192 communities detected
+- Extraction: 65% EXTRACTED · 35% INFERRED · 0% AMBIGUOUS · INFERRED: 565 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -193,30 +193,39 @@
 - [[_COMMUNITY_Community 180|Community 180]]
 - [[_COMMUNITY_Community 181|Community 181]]
 - [[_COMMUNITY_Community 182|Community 182]]
+- [[_COMMUNITY_Community 183|Community 183]]
+- [[_COMMUNITY_Community 184|Community 184]]
+- [[_COMMUNITY_Community 185|Community 185]]
+- [[_COMMUNITY_Community 186|Community 186]]
+- [[_COMMUNITY_Community 187|Community 187]]
+- [[_COMMUNITY_Community 188|Community 188]]
+- [[_COMMUNITY_Community 189|Community 189]]
+- [[_COMMUNITY_Community 190|Community 190]]
+- [[_COMMUNITY_Community 191|Community 191]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `error()` - 113 edges
-2. `success()` - 110 edges
-3. `dbConnect()` - 85 edges
+1. `error()` - 120 edges
+2. `success()` - 116 edges
+3. `dbConnect()` - 90 edges
 4. `parseBody()` - 33 edges
-5. `detectSubscriptions()` - 14 edges
-6. `set()` - 13 edges
-7. `create()` - 11 edges
-8. `TelegramChannel` - 11 edges
-9. `useApi()` - 11 edges
-10. `getSummary()` - 10 edges
+5. `DOMMatrix2D` - 21 edges
+6. `connect()` - 17 edges
+7. `save()` - 16 edges
+8. `detectSubscriptions()` - 15 edges
+9. `create()` - 15 edges
+10. `handleEntryText()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `handleGenerate()` --calls--> `success()`  [INFERRED]
-  frontend/src/features/ai-insights/AIInsights.page.tsx → /Users/dishantdesai/Desktop/Freelancing/family-finance-dashboard/backend/src/utils/response.ts
-- `handleGenerate()` --calls--> `error()`  [INFERRED]
-  frontend/src/features/ai-insights/AIInsights.page.tsx → /Users/dishantdesai/Desktop/Freelancing/family-finance-dashboard/backend/src/utils/response.ts
+- `handleGenerate()` --calls--> `monthLabel()`  [INFERRED]
+  frontend/src/features/ai-insights/AIInsights.page.tsx → /Users/dishantdesai/Desktop/Freelancing/family-finance-dashboard/frontend/src/lib/helpers/dates.ts
 - `getPeriodRange()` --calls--> `getLastNMonths()`  [INFERRED]
   frontend/src/lib/helpers/periods.ts → /Users/dishantdesai/Desktop/Freelancing/family-finance-dashboard/backend/src/handlers/budgets.ts
-- `dbConnect()` --calls--> `getSummary()`  [INFERRED]
-  backend/src/utils/dbConnect.ts → /Users/dishantdesai/Desktop/Freelancing/family-finance-dashboard/backend/src/handlers/dashboard.ts
-- `dbConnect()` --calls--> `getBestMonth()`  [INFERRED]
-  backend/src/utils/dbConnect.ts → /Users/dishantdesai/Desktop/Freelancing/family-finance-dashboard/backend/src/handlers/dashboard.ts
+- `dbConnect()` --calls--> `connect()`  [INFERRED]
+  backend/src/utils/dbConnect.ts → /Users/dishantdesai/Desktop/Freelancing/family-finance-dashboard/backend/src/handlers/chatSettings.ts
+- `dbConnect()` --calls--> `handleWebhook()`  [INFERRED]
+  backend/src/utils/dbConnect.ts → /Users/dishantdesai/Desktop/Freelancing/family-finance-dashboard/backend/src/handlers/chatWebhooks.ts
+- `dbConnect()` --calls--> `unlinkMember()`  [INFERRED]
+  backend/src/utils/dbConnect.ts → /Users/dishantdesai/Desktop/Freelancing/family-finance-dashboard/backend/src/handlers/chatSettings.ts
 
 ## Hyperedges (group relationships)
 - **Frontend Static & Public Assets** — frontend_favicon_svg, frontend_icons_svg, frontend_hero_png [INFERRED 0.90]
@@ -227,95 +236,95 @@
 
 ### Community 0 - "Community 0"
 Cohesion: 0.04
-Nodes (115): handleCreate(), create(), getAll(), getBreakdown(), getSummary(), remove(), update(), generate() (+107 more)
+Nodes (123): handleCreate(), create(), getAll(), getBreakdown(), getSummary(), remove(), update(), generate() (+115 more)
 
 ### Community 1 - "Community 1"
+Cohesion: 0.06
+Nodes (43): decideAccess(), findConnectedGroup(), findMember(), groupSetupInProgress(), parseSetupCommand(), consumeLinkCode(), createLinkCode(), generateCode() (+35 more)
+
+### Community 2 - "Community 2"
+Cohesion: 0.06
+Nodes (23): ApiError, loadConnection(), hashKey(), buildBrief(), splitNextUp(), collections(), ensureIndexes(), getDb() (+15 more)
+
+### Community 3 - "Community 3"
+Cohesion: 0.06
+Nodes (16): getNMonthsAgo(), getSummary(), gradeFor(), money(), monthName(), savingsRateOf(), add(), DOMMatrix2D (+8 more)
+
+### Community 4 - "Community 4"
 Cohesion: 0.05
 Nodes (17): monthsUntil(), BudgetAlertBanner(), budgetStatus(), progressPct(), requiredMonthlySavings(), formatCAD(), monthsUntil(), FinancialHealthCard() (+9 more)
 
-### Community 2 - "Community 2"
-Cohesion: 0.11
-Nodes (18): buildBrief(), splitNextUp(), collections(), ensureIndexes(), getDb(), fail(), parseOrFail(), readBody() (+10 more)
-
-### Community 3 - "Community 3"
+### Community 5 - "Community 5"
 Cohesion: 0.05
 Nodes (0): 
 
-### Community 4 - "Community 4"
-Cohesion: 0.08
-Nodes (11): ApiError, loadConnection(), safeEqual(), TelegramChannel, toChatType(), toKeyboard(), toSender(), parse() (+3 more)
-
-### Community 5 - "Community 5"
-Cohesion: 0.08
-Nodes (23): getBestMonth(), getNMonthsAgo(), getSummary(), gradeFor(), money(), monthName(), savingsRateOf(), add() (+15 more)
-
 ### Community 6 - "Community 6"
-Cohesion: 0.09
-Nodes (16): handleGenerate(), currentMonthKey(), formatDate(), getLastNMonths(), getNextMonth(), getPrevMonth(), monthLabel(), recentMonths() (+8 more)
+Cohesion: 0.12
+Nodes (29): callClaude(), getModelCall(), loadParseContext(), accountChoices(), accountName(), advance(), awaitText(), button() (+21 more)
 
 ### Community 7 - "Community 7"
+Cohesion: 0.13
+Nodes (27): addCycle(), canMerge(), classify(), clusterByAmount(), dedupeCharges(), detectCycle(), detectSubscriptions(), genericLabel() (+19 more)
+
+### Community 8 - "Community 8"
+Cohesion: 0.1
+Nodes (14): currentMonthKey(), formatDate(), getLastNMonths(), getNextMonth(), getPrevMonth(), monthLabel(), recentMonths(), toMonthKey() (+6 more)
+
+### Community 9 - "Community 9"
 Cohesion: 0.16
 Nodes (16): git(), main(), ApiError, ProjectboardClient, findRepoConfig(), readJson(), readUserConfig(), resolveConfig() (+8 more)
 
-### Community 8 - "Community 8"
-Cohesion: 0.18
-Nodes (22): addCycle(), canMerge(), classify(), clusterByAmount(), dedupeCharges(), detectCycle(), detectSubscriptions(), genericLabel() (+14 more)
+### Community 10 - "Community 10"
+Cohesion: 0.19
+Nodes (17): accountOwner(), buildCandidates(), byName(), escapeRe(), expenseCategories(), findPhrase(), notesFrom(), parseWithRules() (+9 more)
 
-### Community 9 - "Community 9"
+### Community 11 - "Community 11"
 Cohesion: 0.1
 Nodes (0): 
 
-### Community 10 - "Community 10"
-Cohesion: 0.27
-Nodes (15): autoDetectMapping(), buildRowsFromMapping(), extractMonthYearMap(), findColumn(), isLikelyCardPayment(), isMappingComplete(), parseFlexibleDate(), parseGenericPdfRows() (+7 more)
-
-### Community 11 - "Community 11"
-Cohesion: 0.17
-Nodes (3): getCurrentMonthStr(), RecurringCard(), useExpensesMutation()
-
 ### Community 12 - "Community 12"
-Cohesion: 0.35
-Nodes (12): useAddEvent(), useApi(), useBrief(), useCreateItem(), useCreateProject(), useDeleteItem(), useItem(), useItems() (+4 more)
+Cohesion: 0.22
+Nodes (16): autoDetectMapping(), buildRowsFromMapping(), extractMonthYearMap(), findColumn(), isLikelyCardPayment(), isMappingComplete(), parseFlexibleDate(), parseGenericPdfRows() (+8 more)
 
 ### Community 13 - "Community 13"
 Cohesion: 0.17
-Nodes (3): AmountCell(), handleCommit(), useUpdateImportRow()
+Nodes (3): getCurrentMonthStr(), RecurringCard(), useExpensesMutation()
 
 ### Community 14 - "Community 14"
+Cohesion: 0.35
+Nodes (12): useAddEvent(), useApi(), useBrief(), useCreateItem(), useCreateProject(), useDeleteItem(), useItem(), useItems() (+4 more)
+
+### Community 15 - "Community 15"
 Cohesion: 0.18
 Nodes (6): AccountForm(), IncomeForm(), useAccountMutations(), useAccounts(), useIncomeMutation(), useIncomeSources()
 
-### Community 15 - "Community 15"
+### Community 16 - "Community 16"
 Cohesion: 0.2
 Nodes (6): CommandPalette(), handleKeyDown(), runCommand(), useCommandPalette(), useRegisterCommand(), GlobalCommands()
 
-### Community 16 - "Community 16"
+### Community 17 - "Community 17"
+Cohesion: 0.18
+Nodes (2): AmountCell(), useUpdateImportRow()
+
+### Community 18 - "Community 18"
 Cohesion: 0.22
 Nodes (11): Design Motif: Isometric Layered Cards (hero illustration), Brand Color: Purple (#863bff / #7e14ff), App Favicon (SVG lightning-bolt style icon, purple/violet gradient), Hero Illustration (isometric layered cards, purple accent), Social & UI Icons Sprite Sheet (SVG symbols), Bluesky Social Icon Symbol, Discord Social Icon Symbol, Documentation Icon Symbol (purple stroke) (+3 more)
 
-### Community 17 - "Community 17"
-Cohesion: 0.2
-Nodes (0): 
-
-### Community 18 - "Community 18"
+### Community 19 - "Community 19"
 Cohesion: 0.24
 Nodes (5): ExpenseFilterBar(), IncomeFilterBar(), useAppDispatch(), useAppSelector(), useExpenseFilters()
 
-### Community 19 - "Community 19"
+### Community 20 - "Community 20"
+Cohesion: 0.2
+Nodes (0): 
+
+### Community 21 - "Community 21"
 Cohesion: 0.22
 Nodes (0): 
 
-### Community 20 - "Community 20"
+### Community 22 - "Community 22"
 Cohesion: 0.31
 Nodes (5): closePicker(), handleConfirmCategory(), handleCreate(), handleSelectCategory(), handleSelectSubcategory()
-
-### Community 21 - "Community 21"
-Cohesion: 0.19
-Nodes (2): handleDeleteConfirm(), handleSubmit()
-
-### Community 22 - "Community 22"
-Cohesion: 0.25
-Nodes (0): 
 
 ### Community 23 - "Community 23"
 Cohesion: 0.25
@@ -326,12 +335,12 @@ Cohesion: 0.25
 Nodes (0): 
 
 ### Community 25 - "Community 25"
-Cohesion: 0.32
-Nodes (3): laneOf(), onDragEnd(), rankAt()
+Cohesion: 0.25
+Nodes (0): 
 
 ### Community 26 - "Community 26"
-Cohesion: 0.29
-Nodes (1): handleDeleteConfirm()
+Cohesion: 0.32
+Nodes (3): laneOf(), onDragEnd(), rankAt()
 
 ### Community 27 - "Community 27"
 Cohesion: 0.29
@@ -358,28 +367,28 @@ Cohesion: 0.38
 Nodes (3): computeGoalProjection(), intToMonth(), monthToInt()
 
 ### Community 33 - "Community 33"
-Cohesion: 0.67
-Nodes (5): main(), monthToDate(), parseMonthKey(), safeNum(), toMonthKey()
+Cohesion: 0.33
+Nodes (0): 
 
 ### Community 34 - "Community 34"
-Cohesion: 0.73
-Nodes (5): api(), ensureProject(), parseSpec(), seedFfd(), seedPb()
-
-### Community 35 - "Community 35"
-Cohesion: 0.4
-Nodes (1): handleDeleteConfirm()
-
-### Community 36 - "Community 36"
-Cohesion: 0.4
-Nodes (2): GoalForm(), useGoalMutation()
-
-### Community 37 - "Community 37"
 Cohesion: 0.4
 Nodes (0): 
 
-### Community 38 - "Community 38"
+### Community 35 - "Community 35"
+Cohesion: 0.4
+Nodes (2): GoalForm(), useGoalMutation()
+
+### Community 36 - "Community 36"
+Cohesion: 0.4
+Nodes (0): 
+
+### Community 37 - "Community 37"
 Cohesion: 0.5
 Nodes (2): dateToMonth(), handleSubmit()
+
+### Community 38 - "Community 38"
+Cohesion: 0.4
+Nodes (0): 
 
 ### Community 39 - "Community 39"
 Cohesion: 0.4
@@ -403,7 +412,7 @@ Nodes (5): ESLint TypeScript Type-Aware Config Recommendation, Frontend App Entr
 
 ### Community 44 - "Community 44"
 Cohesion: 0.5
-Nodes (0): 
+Nodes (1): copy()
 
 ### Community 45 - "Community 45"
 Cohesion: 0.5
@@ -418,8 +427,8 @@ Cohesion: 0.5
 Nodes (0): 
 
 ### Community 48 - "Community 48"
-Cohesion: 0.5
-Nodes (1): handleSave()
+Cohesion: 0.67
+Nodes (3): handleCancelImport(), handleFileReady(), reset()
 
 ### Community 49 - "Community 49"
 Cohesion: 0.5
@@ -430,28 +439,28 @@ Cohesion: 0.5
 Nodes (0): 
 
 ### Community 51 - "Community 51"
-Cohesion: 0.67
-Nodes (2): useQuickAdd(), useRegisterQuickAdd()
+Cohesion: 0.5
+Nodes (1): handleSave()
 
 ### Community 52 - "Community 52"
-Cohesion: 0.67
-Nodes (2): createLinkCode(), generateCode()
-
-### Community 53 - "Community 53"
-Cohesion: 0.83
-Nodes (3): getChannel(), getTelegramChannel(), requireEnv()
-
-### Community 54 - "Community 54"
 Cohesion: 0.5
 Nodes (0): 
 
-### Community 55 - "Community 55"
+### Community 53 - "Community 53"
+Cohesion: 0.5
+Nodes (0): 
+
+### Community 54 - "Community 54"
 Cohesion: 0.67
-Nodes (1): App()
+Nodes (2): useQuickAdd(), useRegisterQuickAdd()
+
+### Community 55 - "Community 55"
+Cohesion: 0.5
+Nodes (0): 
 
 ### Community 56 - "Community 56"
 Cohesion: 0.67
-Nodes (0): 
+Nodes (1): App()
 
 ### Community 57 - "Community 57"
 Cohesion: 0.67
@@ -486,23 +495,23 @@ Cohesion: 0.67
 Nodes (0): 
 
 ### Community 65 - "Community 65"
-Cohesion: 1.0
-Nodes (2): build(), submit()
+Cohesion: 0.67
+Nodes (0): 
 
 ### Community 66 - "Community 66"
 Cohesion: 0.67
 Nodes (0): 
 
 ### Community 67 - "Community 67"
-Cohesion: 1.0
+Cohesion: 0.67
 Nodes (0): 
 
 ### Community 68 - "Community 68"
 Cohesion: 1.0
-Nodes (0): 
+Nodes (2): build(), submit()
 
 ### Community 69 - "Community 69"
-Cohesion: 1.0
+Cohesion: 0.67
 Nodes (0): 
 
 ### Community 70 - "Community 70"
@@ -957,256 +966,304 @@ Nodes (0):
 Cohesion: 1.0
 Nodes (0): 
 
+### Community 183 - "Community 183"
+Cohesion: 1.0
+Nodes (0): 
+
+### Community 184 - "Community 184"
+Cohesion: 1.0
+Nodes (0): 
+
+### Community 185 - "Community 185"
+Cohesion: 1.0
+Nodes (0): 
+
+### Community 186 - "Community 186"
+Cohesion: 1.0
+Nodes (0): 
+
+### Community 187 - "Community 187"
+Cohesion: 1.0
+Nodes (0): 
+
+### Community 188 - "Community 188"
+Cohesion: 1.0
+Nodes (0): 
+
+### Community 189 - "Community 189"
+Cohesion: 1.0
+Nodes (0): 
+
+### Community 190 - "Community 190"
+Cohesion: 1.0
+Nodes (0): 
+
+### Community 191 - "Community 191"
+Cohesion: 1.0
+Nodes (0): 
+
 ## Knowledge Gaps
 - **6 isolated node(s):** `Frontend App Entry Point (main.tsx)`, `App Favicon (SVG lightning-bolt style icon, purple/violet gradient)`, `Bluesky Social Icon Symbol`, `Discord Social Icon Symbol`, `GitHub Icon Symbol` (+1 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **Thin community `Community 67`** (2 nodes): `MainLayout()`, `MainLayout.tsx`
+- **Thin community `Community 70`** (2 nodes): `MainLayout()`, `MainLayout.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 68`** (2 nodes): `PageLoader()`, `AppRoutes.tsx`
+- **Thin community `Community 71`** (2 nodes): `PageLoader()`, `AppRoutes.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 69`** (2 nodes): `InsightCard.tsx`, `InsightCard()`
+- **Thin community `Community 72`** (2 nodes): `InsightCard.tsx`, `InsightCard()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 70`** (2 nodes): `GoalCardGrid.tsx`, `GoalCardGrid()`
+- **Thin community `Community 73`** (2 nodes): `GoalCardGrid.tsx`, `GoalCardGrid()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 71`** (2 nodes): `BillCountdownRing()`, `BillCountdownRing.tsx`
+- **Thin community `Community 74`** (2 nodes): `BillCountdownRing()`, `BillCountdownRing.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 72`** (2 nodes): `formatDateLabel()`, `TransactionMonthGroup.tsx`
+- **Thin community `Community 75`** (2 nodes): `formatDateLabel()`, `TransactionMonthGroup.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 73`** (2 nodes): `formatMonthLabel()`, `SpendingRuleCard.tsx`
+- **Thin community `Community 76`** (2 nodes): `formatMonthLabel()`, `SpendingRuleCard.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 74`** (2 nodes): `formatDateLabel()`, `ExpenseMonthGroup.tsx`
+- **Thin community `Community 77`** (2 nodes): `formatDateLabel()`, `ExpenseMonthGroup.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 75`** (2 nodes): `buildMoneyFlowSankeyData()`, `sankeyData.ts`
+- **Thin community `Community 78`** (2 nodes): `buildMoneyFlowSankeyData()`, `sankeyData.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 76`** (2 nodes): `InvestmentAccountsCard()`, `InvestmentAccountsCard.tsx`
+- **Thin community `Community 79`** (2 nodes): `InvestmentAccountsCard()`, `InvestmentAccountsCard.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 77`** (2 nodes): `ExpenseBreakdownCard()`, `ExpenseBreakdownCard.tsx`
+- **Thin community `Community 80`** (2 nodes): `ExpenseBreakdownCard()`, `ExpenseBreakdownCard.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 78`** (2 nodes): `NarrativeBanner()`, `NarrativeBanner.tsx`
+- **Thin community `Community 81`** (2 nodes): `NarrativeBanner()`, `NarrativeBanner.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 79`** (2 nodes): `formatCAD()`, `GoalsCard.tsx`
+- **Thin community `Community 82`** (2 nodes): `formatCAD()`, `GoalsCard.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 80`** (2 nodes): `monthLabel()`, `BestMonthCompareCard.tsx`
+- **Thin community `Community 83`** (2 nodes): `monthLabel()`, `BestMonthCompareCard.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 81`** (2 nodes): `useCountUp()`, `useCountUp.ts`
+- **Thin community `Community 84`** (2 nodes): `useCountUp()`, `useCountUp.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 82`** (2 nodes): `useAccountSummary()`, `useAccountSummary.ts`
+- **Thin community `Community 85`** (2 nodes): `useAccountSummary()`, `useAccountSummary.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 83`** (2 nodes): `useAccountBreakdown()`, `useAccountBreakdown.ts`
+- **Thin community `Community 86`** (2 nodes): `useAccountBreakdown()`, `useAccountBreakdown.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 84`** (2 nodes): `fetchCategories()`, `Budgets.page.tsx`
+- **Thin community `Community 87`** (2 nodes): `fetchCategories()`, `Budgets.page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 85`** (2 nodes): `SpendingTrendChart()`, `SpendingTrendChart.tsx`
+- **Thin community `Community 88`** (2 nodes): `SpendingTrendChart()`, `SpendingTrendChart.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 86`** (2 nodes): `CashSection()`, `CashSection.tsx`
+- **Thin community `Community 89`** (2 nodes): `CashSection()`, `CashSection.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 87`** (2 nodes): `formatCAD()`, `RegisteredAccountsSection.tsx`
+- **Thin community `Community 90`** (2 nodes): `formatCAD()`, `RegisteredAccountsSection.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 88`** (2 nodes): `OwnerToggle.tsx`, `OwnerToggle()`
+- **Thin community `Community 91`** (2 nodes): `OwnerToggle.tsx`, `OwnerToggle()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 89`** (2 nodes): `ConfirmDialog()`, `ConfirmDialog.tsx`
+- **Thin community `Community 92`** (2 nodes): `ConfirmDialog()`, `ConfirmDialog.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 90`** (2 nodes): `CategoryBadge()`, `CategoryBadge.tsx`
+- **Thin community `Community 93`** (2 nodes): `CategoryBadge()`, `CategoryBadge.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 91`** (2 nodes): `AmountDisplay()`, `AmountDisplay.tsx`
+- **Thin community `Community 94`** (2 nodes): `AmountDisplay()`, `AmountDisplay.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 92`** (2 nodes): `Progress.tsx`, `Progress()`
+- **Thin community `Community 95`** (2 nodes): `Progress.tsx`, `Progress()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 93`** (2 nodes): `Skeleton.tsx`, `Skeleton()`
+- **Thin community `Community 96`** (2 nodes): `Skeleton.tsx`, `Skeleton()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 94`** (2 nodes): `Spinner.tsx`, `Spinner()`
+- **Thin community `Community 97`** (2 nodes): `Spinner.tsx`, `Spinner()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 95`** (2 nodes): `Avatar()`, `Avatar.tsx`
+- **Thin community `Community 98`** (2 nodes): `Avatar()`, `Avatar.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 96`** (2 nodes): `Badge()`, `Badge.tsx`
+- **Thin community `Community 99`** (2 nodes): `Badge()`, `Badge.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 97`** (2 nodes): `SortableWidget()`, `SortableWidget.tsx`
+- **Thin community `Community 100`** (2 nodes): `SortableWidget()`, `SortableWidget.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 98`** (2 nodes): `WidgetGrid.tsx`, `handleDragEnd()`
+- **Thin community `Community 101`** (2 nodes): `WidgetGrid.tsx`, `handleDragEnd()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 99`** (2 nodes): `Modal.tsx`, `handler()`
+- **Thin community `Community 102`** (2 nodes): `Modal.tsx`, `handler()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 100`** (2 nodes): `handleAction()`, `QuickAddFAB.tsx`
+- **Thin community `Community 103`** (2 nodes): `handleAction()`, `QuickAddFAB.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 101`** (2 nodes): `columnName()`, `Timeline.tsx`
+- **Thin community `Community 104`** (2 nodes): `columnName()`, `Timeline.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 102`** (2 nodes): `Logo()`, `Logo.tsx`
+- **Thin community `Community 105`** (2 nodes): `Logo()`, `Logo.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 103`** (2 nodes): `Sidebar()`, `Sidebar.tsx`
+- **Thin community `Community 106`** (2 nodes): `Sidebar()`, `Sidebar.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 104`** (2 nodes): `cx()`, `ItemCard.tsx`
+- **Thin community `Community 107`** (2 nodes): `cx()`, `ItemCard.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 105`** (1 nodes): `tailwind.config.js`
+- **Thin community `Community 108`** (1 nodes): `tailwind.config.js`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 106`** (1 nodes): `eslint.config.js`
+- **Thin community `Community 109`** (1 nodes): `eslint.config.js`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 107`** (1 nodes): `vite.config.ts`
+- **Thin community `Community 110`** (1 nodes): `vite.config.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 108`** (1 nodes): `postcss.config.js`
+- **Thin community `Community 111`** (1 nodes): `postcss.config.js`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 109`** (1 nodes): `PageHeader.tsx`
+- **Thin community `Community 112`** (1 nodes): `PageHeader.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 110`** (1 nodes): `AppSidebar.tsx`
+- **Thin community `Community 113`** (1 nodes): `AppSidebar.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 111`** (1 nodes): `ai.types.ts`
+- **Thin community `Community 114`** (1 nodes): `chatSettings.types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 112`** (1 nodes): `goal.types.ts`
+- **Thin community `Community 115`** (1 nodes): `ChatAppPicker.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 113`** (1 nodes): `account.types.ts`
+- **Thin community `Community 116`** (1 nodes): `ai.types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 114`** (1 nodes): `expense.types.ts`
+- **Thin community `Community 117`** (1 nodes): `goal.types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 115`** (1 nodes): `TransactionViewToggle.tsx`
+- **Thin community `Community 118`** (1 nodes): `account.types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 116`** (1 nodes): `ExpenseTable.tsx`
+- **Thin community `Community 119`** (1 nodes): `expense.types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 117`** (1 nodes): `TransactionsChart.tsx`
+- **Thin community `Community 120`** (1 nodes): `TransactionViewToggle.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 118`** (1 nodes): `IncomeBlock.tsx`
+- **Thin community `Community 121`** (1 nodes): `ExpenseTable.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 119`** (1 nodes): `income.types.ts`
+- **Thin community `Community 122`** (1 nodes): `TransactionsChart.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 120`** (1 nodes): `IncomeChart.tsx`
+- **Thin community `Community 123`** (1 nodes): `IncomeBlock.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 121`** (1 nodes): `IncomeTable.tsx`
+- **Thin community `Community 124`** (1 nodes): `income.types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 122`** (1 nodes): `IncomeMonthGroup.tsx`
+- **Thin community `Community 125`** (1 nodes): `IncomeChart.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 123`** (1 nodes): `import.types.ts`
+- **Thin community `Community 126`** (1 nodes): `IncomeTable.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 124`** (1 nodes): `ColumnMappingPanel.tsx`
+- **Thin community `Community 127`** (1 nodes): `IncomeMonthGroup.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 125`** (1 nodes): `subscription.types.ts`
+- **Thin community `Community 128`** (1 nodes): `import.types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 126`** (1 nodes): `RenewalTimeline.tsx`
+- **Thin community `Community 129`** (1 nodes): `ColumnMappingPanel.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 127`** (1 nodes): `Dashboard.page.tsx`
+- **Thin community `Community 130`** (1 nodes): `subscription.types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 128`** (1 nodes): `dashboard.types.ts`
+- **Thin community `Community 131`** (1 nodes): `RenewalTimeline.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 129`** (1 nodes): `Sparkline.tsx`
+- **Thin community `Community 132`** (1 nodes): `Dashboard.page.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 130`** (1 nodes): `NetWorthXrayCard.tsx`
+- **Thin community `Community 133`** (1 nodes): `dashboard.types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 131`** (1 nodes): `budget.types.ts`
+- **Thin community `Community 134`** (1 nodes): `Sparkline.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 132`** (1 nodes): `category.types.ts`
+- **Thin community `Community 135`** (1 nodes): `NetWorthXrayCard.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 133`** (1 nodes): `investment.types.ts`
+- **Thin community `Community 136`** (1 nodes): `budget.types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 134`** (1 nodes): `MilestonesSection.tsx`
+- **Thin community `Community 137`** (1 nodes): `category.types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 135`** (1 nodes): `MonthNavigator.tsx`
+- **Thin community `Community 138`** (1 nodes): `investment.types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 136`** (1 nodes): `AlertBanner.tsx`
+- **Thin community `Community 139`** (1 nodes): `MilestonesSection.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 137`** (1 nodes): `EmptyState.tsx`
+- **Thin community `Community 140`** (1 nodes): `MonthNavigator.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 138`** (1 nodes): `PeriodSelector.tsx`
+- **Thin community `Community 141`** (1 nodes): `AlertBanner.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 139`** (1 nodes): `Input.tsx`
+- **Thin community `Community 142`** (1 nodes): `EmptyState.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 140`** (1 nodes): `Button.tsx`
+- **Thin community `Community 143`** (1 nodes): `PeriodSelector.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 141`** (1 nodes): `Select.tsx`
+- **Thin community `Community 144`** (1 nodes): `Input.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 142`** (1 nodes): `types.ts`
+- **Thin community `Community 145`** (1 nodes): `Button.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 143`** (1 nodes): `WidgetPicker.tsx`
+- **Thin community `Community 146`** (1 nodes): `Select.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 144`** (1 nodes): `index.ts`
+- **Thin community `Community 147`** (1 nodes): `types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 145`** (1 nodes): `queryKeys.ts`
+- **Thin community `Community 148`** (1 nodes): `WidgetPicker.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 146`** (1 nodes): `enums.ts`
+- **Thin community `Community 149`** (1 nodes): `index.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 147`** (1 nodes): `client.ts`
+- **Thin community `Community 150`** (1 nodes): `queryKeys.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 148`** (1 nodes): `budgetSlice.ts`
+- **Thin community `Community 151`** (1 nodes): `enums.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 149`** (1 nodes): `incomeSlice.ts`
+- **Thin community `Community 152`** (1 nodes): `client.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 150`** (1 nodes): `investmentSlice.ts`
+- **Thin community `Community 153`** (1 nodes): `budgetSlice.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 151`** (1 nodes): `uiSlice.ts`
+- **Thin community `Community 154`** (1 nodes): `incomeSlice.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 152`** (1 nodes): `expenseSlice.ts`
+- **Thin community `Community 155`** (1 nodes): `investmentSlice.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 153`** (1 nodes): `goalSlice.ts`
+- **Thin community `Community 156`** (1 nodes): `uiSlice.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 154`** (1 nodes): `constants.ts`
+- **Thin community `Community 157`** (1 nodes): `expenseSlice.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 155`** (1 nodes): `MonthlyBudget.ts`
+- **Thin community `Community 158`** (1 nodes): `goalSlice.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 156`** (1 nodes): `Category.ts`
+- **Thin community `Community 159`** (1 nodes): `parseEntry.eval.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 157`** (1 nodes): `ChatConnection.ts`
+- **Thin community `Community 160`** (1 nodes): `constants.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 158`** (1 nodes): `Goal.ts`
+- **Thin community `Community 161`** (1 nodes): `MonthlyBudget.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 159`** (1 nodes): `PortfolioEntry.ts`
+- **Thin community `Community 162`** (1 nodes): `ChatEntrySession.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 160`** (1 nodes): `SubscriptionDismissal.ts`
+- **Thin community `Community 163`** (1 nodes): `Category.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 161`** (1 nodes): `PaymentAccount.ts`
+- **Thin community `Community 164`** (1 nodes): `ChatConnection.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 162`** (1 nodes): `InvestmentGoal.ts`
+- **Thin community `Community 165`** (1 nodes): `Goal.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 163`** (1 nodes): `ImportBatch.ts`
+- **Thin community `Community 166`** (1 nodes): `PortfolioEntry.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 164`** (1 nodes): `Investment.ts`
+- **Thin community `Community 167`** (1 nodes): `SubscriptionDismissal.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 165`** (1 nodes): `RecurringConfig.ts`
+- **Thin community `Community 168`** (1 nodes): `PaymentAccount.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 166`** (1 nodes): `WidgetLayout.ts`
+- **Thin community `Community 169`** (1 nodes): `InvestmentGoal.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 167`** (1 nodes): `ChatMember.ts`
+- **Thin community `Community 170`** (1 nodes): `ImportBatch.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 168`** (1 nodes): `Budget.ts`
+- **Thin community `Community 171`** (1 nodes): `Investment.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 169`** (1 nodes): `Subscription.ts`
+- **Thin community `Community 172`** (1 nodes): `RecurringConfig.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 170`** (1 nodes): `AIInsightCache.ts`
+- **Thin community `Community 173`** (1 nodes): `WidgetLayout.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 171`** (1 nodes): `Expense.ts`
+- **Thin community `Community 174`** (1 nodes): `ChatMember.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 172`** (1 nodes): `PortfolioAccount.ts`
+- **Thin community `Community 175`** (1 nodes): `Budget.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 173`** (1 nodes): `Income.ts`
+- **Thin community `Community 176`** (1 nodes): `Subscription.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 174`** (1 nodes): `ContributionRoom.ts`
+- **Thin community `Community 177`** (1 nodes): `AIInsightCache.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 175`** (1 nodes): `types.ts`
+- **Thin community `Community 178`** (1 nodes): `Expense.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 176`** (1 nodes): `vite.config.ts`
+- **Thin community `Community 179`** (1 nodes): `PortfolioAccount.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 177`** (1 nodes): `main.tsx`
+- **Thin community `Community 180`** (1 nodes): `Income.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 178`** (1 nodes): `PulseBar.tsx`
+- **Thin community `Community 181`** (1 nodes): `ContributionRoom.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 179`** (1 nodes): `Workspace.tsx`
+- **Thin community `Community 182`** (1 nodes): `keywords.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 180`** (1 nodes): `ConnectScreen.tsx`
+- **Thin community `Community 183`** (1 nodes): `steps.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 181`** (1 nodes): `EmptyState.tsx`
+- **Thin community `Community 184`** (1 nodes): `types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 182`** (1 nodes): `types.ts`
+- **Thin community `Community 185`** (1 nodes): `vite.config.ts`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 186`** (1 nodes): `main.tsx`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 187`** (1 nodes): `PulseBar.tsx`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 188`** (1 nodes): `Workspace.tsx`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 189`** (1 nodes): `ConnectScreen.tsx`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 190`** (1 nodes): `EmptyState.tsx`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 191`** (1 nodes): `types.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `error()` connect `Community 0` to `Community 35`, `Community 5`, `Community 38`, `Community 6`, `Community 41`, `Community 10`, `Community 13`, `Community 48`, `Community 20`, `Community 21`, `Community 26`?**
-  _High betweenness centrality (0.083) - this node is a cross-community bridge._
-- **Why does `success()` connect `Community 0` to `Community 35`, `Community 5`, `Community 38`, `Community 6`, `Community 41`, `Community 10`, `Community 13`, `Community 21`, `Community 26`?**
-  _High betweenness centrality (0.069) - this node is a cross-community bridge._
-- **Why does `parse()` connect `Community 4` to `Community 0`, `Community 7`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
-- **Are the 112 inferred relationships involving `error()` (e.g. with `handleGenerate()` and `handleDeleteConfirm()`) actually correct?**
-  _`error()` has 112 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 109 inferred relationships involving `success()` (e.g. with `handleGenerate()` and `handleDeleteConfirm()`) actually correct?**
-  _`success()` has 109 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 84 inferred relationships involving `dbConnect()` (e.g. with `getAll()` and `create()`) actually correct?**
-  _`dbConnect()` has 84 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `error()` connect `Community 0` to `Community 1`, `Community 3`, `Community 37`, `Community 8`, `Community 41`, `Community 12`, `Community 48`, `Community 51`, `Community 22`?**
+  _High betweenness centrality (0.102) - this node is a cross-community bridge._
+- **Why does `success()` connect `Community 0` to `Community 1`, `Community 3`, `Community 37`, `Community 7`, `Community 8`, `Community 41`, `Community 44`, `Community 12`, `Community 48`?**
+  _High betweenness centrality (0.071) - this node is a cross-community bridge._
+- **Why does `connect()` connect `Community 1` to `Community 0`, `Community 9`, `Community 2`?**
+  _High betweenness centrality (0.059) - this node is a cross-community bridge._
+- **Are the 119 inferred relationships involving `error()` (e.g. with `run()` and `handleGenerate()`) actually correct?**
+  _`error()` has 119 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 115 inferred relationships involving `success()` (e.g. with `copy()` and `run()`) actually correct?**
+  _`success()` has 115 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 89 inferred relationships involving `dbConnect()` (e.g. with `connect()` and `getAll()`) actually correct?**
+  _`dbConnect()` has 89 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 32 inferred relationships involving `parseBody()` (e.g. with `parse()` and `create()`) actually correct?**
   _`parseBody()` has 32 INFERRED edges - model-reasoned connections that need verification._

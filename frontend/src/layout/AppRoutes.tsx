@@ -13,6 +13,7 @@ const Categories = lazy(() => import("@/features/categories/Categories.page").th
 const Accounts = lazy(() => import("@/features/accounts/Accounts.page").then(m => ({ default: m.AccountsPage })));
 const AIInsights = lazy(() => import("@/features/ai-insights/AIInsights.page").then(m => ({ default: m.AIInsightsPage })));
 const Subscriptions = lazy(() => import("@/features/subscriptions/Subscriptions.page").then(m => ({ default: m.SubscriptionsPage })));
+const Settings = lazy(() => import("@/features/settings/Settings.page").then(m => ({ default: m.SettingsPage })));
 const Import = lazy(() => import("@/features/imports/Import.page").then(m => ({ default: m.ImportPage })));
 
 function PageLoader() {
@@ -38,6 +39,7 @@ export function AppRoutes() {
         <Route path="/ai-insights" element={<Suspense fallback={<PageLoader />}><AIInsights /></Suspense>} />
         <Route path="/subscriptions" element={<Suspense fallback={<PageLoader />}><Subscriptions /></Suspense>} />
         <Route path="/import"element={<Suspense fallback={<PageLoader />}><Import /></Suspense>} />
+        <Route path="/settings" element={<Suspense fallback={<PageLoader />}><Settings /></Suspense>} />
       </Route>
     </Routes>
   );

@@ -1,17 +1,15 @@
 import * as XLSX from "xlsx";
 import type { IImportColumnMapping, ImportRowConfidence, ImportRowType } from "../models/ImportBatch";
 
+import { installDOMMatrixPolyfill } from "./domMatrixPolyfill";
+
 // pdf-parse (via pdfjs-dist) references DOMMatrix even for text-only extraction — Node has no
-// such global, so it must be polyfilled before pdf-parse is loaded. @napi-rs/canvas (already a
-// transitive dependency of pdf-parse) provides a compatible implementation. Plain `require()`
-// (not `import`) is deliberate here: ESM `import` statements get hoisted above this file's own
-// code by the bundler, which would run the polyfill assignment after pdf-parse has already
-// checked for DOMMatrix and thrown.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { DOMMatrix } = require("@napi-rs/canvas") as { DOMMatrix: unknown };
-if (!("DOMMatrix" in globalThis)) {
-  (globalThis as unknown as { DOMMatrix: unknown }).DOMMatrix = DOMMatrix;
-}
+// such global, so it must be polyfilled before pdf-parse is loaded. A pure-JS polyfill is used
+// (not @napi-rs/canvas) so no native per-OS binary has to be shipped to Lambda (FFD-39).
+// Plain `require()` (not `import`) for pdf-parse is deliberate: ESM `import` statements get
+// hoisted above this file's own code by the bundler, which would load pdf-parse before the
+// polyfill is installed.
+installDOMMatrixPolyfill();
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { PDFParse } = require("pdf-parse") as typeof import("pdf-parse");
 

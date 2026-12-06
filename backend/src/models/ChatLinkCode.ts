@@ -26,7 +26,7 @@ export interface IChatLinkCode extends Document {
   purpose: LinkCodePurpose;
   householdId: string;
   channel: ChatChannel;
-  /** Set for `link_member` codes only. */
+  /** Who the code is for: the person connecting (connect_group) or being linked (link_member). */
   owner: PersonOwner | null;
   expiresAt: Date;
   usedAt: Date | null;
@@ -61,7 +61,7 @@ function generateCode(): string {
 }
 
 type NewLinkCode =
-  | { purpose: "connect_group"; channel: ChatChannel; householdId?: string }
+  | { purpose: "connect_group"; channel: ChatChannel; owner: PersonOwner; householdId?: string }
   | { purpose: "link_member"; channel: ChatChannel; owner: PersonOwner; householdId?: string };
 
 export async function createLinkCode(input: NewLinkCode): Promise<IChatLinkCode> {
@@ -70,7 +70,7 @@ export async function createLinkCode(input: NewLinkCode): Promise<IChatLinkCode>
     purpose: input.purpose,
     channel: input.channel,
     householdId: input.householdId ?? DEFAULT_HOUSEHOLD_ID,
-    owner: input.purpose === "link_member" ? input.owner : null,
+    owner: input.owner,
     expiresAt: new Date(Date.now() + LINK_CODE_TTL_MINUTES * 60_000),
   });
 }

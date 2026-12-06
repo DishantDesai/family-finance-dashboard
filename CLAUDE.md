@@ -41,6 +41,7 @@ ANTHROPIC_API_KEY=sk-ant-...
 NODE_ENV=development
 TELEGRAM_BOT_TOKEN=123456:ABC...      # from BotFather
 TELEGRAM_WEBHOOK_SECRET=<random hex> # openssl rand -hex 32; Telegram echoes it on every webhook call
+TELEGRAM_WEBHOOK_URL=https://<api-id>.execute-api.us-east-1.amazonaws.com/webhooks/telegram  # deployed webhook; Settings → Connect registers it with Telegram
 ```
 
 **frontend/.env**:

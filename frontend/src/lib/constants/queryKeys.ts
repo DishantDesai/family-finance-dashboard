@@ -109,4 +109,6 @@ export const QUERY_KEYS = {
 
   subscriptions: () => ["subscriptions", "list"] as const,
   subscriptionCandidates: () => ["subscriptions", "candidates"] as const,
+
+  chatSettings: () => ["chat", "settings"] as const,
 } as const;

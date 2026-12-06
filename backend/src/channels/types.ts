@@ -27,6 +27,8 @@ export interface InboundText extends InboundBase {
   kind: "text";
   messageId: string;
   text: string;
+  /** Group name, when the app sends it (shown in Settings). */
+  chatTitle?: string;
 }
 
 /** Someone tapped one of our inline buttons (Undo, account picker, …). */
