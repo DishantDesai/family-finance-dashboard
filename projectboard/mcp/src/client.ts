@@ -109,11 +109,11 @@ export class ProjectboardClient {
   brief = (key: string, timeoutMs?: number) =>
     this.request<Brief>("GET", `/projects/${key}/brief`, undefined, timeoutMs);
   nextUp = (key: string) => this.request<{ ready: Item[]; blocked: Item[] }>("GET", `/projects/${key}/next`);
-  listItems = (key: string, query: Record<string, string | undefined>) => {
+  listItems = (key: string, query: Record<string, string | undefined>, timeoutMs?: number) => {
     const qs = new URLSearchParams(
       Object.entries(query).filter((e): e is [string, string] => Boolean(e[1])),
     ).toString();
-    return this.request<Item[]>("GET", `/projects/${key}/items${qs ? `?${qs}` : ""}`);
+    return this.request<Item[]>("GET", `/projects/${key}/items${qs ? `?${qs}` : ""}`, undefined, timeoutMs);
   };
   getItem = (key: string, ref: string) => this.request<ItemDetail>("GET", `/projects/${key}/items/${ref}`);
   createItem = (key: string, body: Record<string, unknown>) =>

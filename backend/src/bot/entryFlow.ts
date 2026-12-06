@@ -4,6 +4,9 @@ import { INCOME_TYPES, PERSON_OWNERS, type IncomeType } from "../config/constant
 import {
   ANSWER_WINDOW_MINUTES,
   ChatEntrySession,
+  EDIT_FIELDS,
+  type Awaiting,
+  type EditField,
   type IChatEntrySession,
   type IEntryDraft,
 } from "../models/ChatEntrySession";
@@ -14,7 +17,7 @@ import { getModelCall, loadParseContext } from "./entryContext";
 import { log, logError } from "./log";
 import type { CategoryOption, ParseContext, ParseResult } from "./parseEntry";
 import { readMessage } from "./readMessage";
-import { readAmount } from "./ruleParser";
+import { readAmount, readDate } from "./ruleParser";
 
 /**
  * The chat conversation for one entry (FFD-32 + FFD-33).
@@ -22,6 +25,8 @@ import { readAmount } from "./ruleParser";
  *   "450 groceries costco"  → saved at once → "which account?" [buttons] → ✅ [Undo] [Add note]
  *   "groceries"             → "how much?" (typed) → saved → …
  *   "expense"               → "how much?" → [category buttons] → saved → [subcategory] → [account] → …
+ *   ✏️ Edit on a saved entry → [Amount] [Category] [Subcategory] [Account] [Date] → the
+ *                              saved expense/income is updated in place (FFD-42)
  *
  * Only what the message didn't say is asked. The amount and (for expenses)
  * the category are needed before saving; subcategory and account are asked
@@ -45,10 +50,14 @@ const money = new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD
 
 function dateLabel(date: string, today: string): string {
   if (date === today) return "Today";
-  const yesterday = new Date(`${today}T12:00:00Z`);
-  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-  if (date === yesterday.toISOString().slice(0, 10)) return "Yesterday";
+  if (date === daysBefore(today, 1)) return "Yesterday";
   return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+function daysBefore(date: string, days: number): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - days);
+  return d.toISOString().slice(0, 10);
 }
 
 function incomeLabel(type: IncomeType): string {
@@ -119,14 +128,9 @@ async function nextScreen(s: IChatEntrySession, ctx: ParseContext, showAllCatego
       return { text: `${title}\n${head}\n\nHow much was it? Type the amount, e.g. 45.50`, buttons: [cancel] };
     }
     if (d.kind === "expense") {
-      const ordered = await categoryOrder(ctx);
-      const shown = showAllCategories ? ordered : ordered.slice(0, TOP_CATEGORIES);
-      const buttons = rows(shown.map((c) => button(s, c.name, "cat", c.id)), 3);
-      if (!showAllCategories && ordered.length > TOP_CATEGORIES) buttons.push([button(s, "More…", "more")]);
-      return { text: `${title}\n${head}\n\nWhich category?`, buttons: [...buttons, cancel] };
+      return { text: `${title}\n${head}\n\nWhich category?`, buttons: [...(await categoryButtons(s, ctx, showAllCategories)), cancel] };
     }
-    const types = INCOME_TYPES.map((t) => button(s, incomeLabel(t), "inc", t));
-    return { text: `${title}\n${head}\n\nWhat kind of income?`, buttons: [...rows(types, 2), cancel] };
+    return { text: `${title}\n${head}\n\nWhat kind of income?`, buttons: [...incomeTypeButtons(s), cancel] };
   }
 
   if (s.status === "undone") return { text: `↩️ Undone, removed:\n${head}`, buttons: [] };
@@ -140,11 +144,16 @@ async function nextScreen(s: IChatEntrySession, ctx: ParseContext, showAllCatego
   if (s.awaiting === "note") {
     return { text: `${title}\n${head}\n\n📝 Type your note now.`, buttons: [[undo]] };
   }
+  if (s.editing) {
+    const question = await editQuestion(s, ctx, showAllCategories);
+    return { text: `${title}\n${head}\n\n${question.text}`, buttons: question.buttons };
+  }
+  const edit = button(s, "✏️ Edit", "edit");
   if (d.kind === "expense" && !d.subcategoryAsked && !d.subcategory && category?.subcategories.length) {
     const subs = category.subcategories.map((name, i) => button(s, name, "sub", i));
     return {
       text: `${title}\n${head}\n\nWhich ${category.name} subcategory?`,
-      buttons: [...rows(subs, 2), [button(s, "Skip", "skip", "sub"), undo]],
+      buttons: [...rows(subs, 2), [button(s, "Skip", "skip", "sub"), edit, undo]],
     };
   }
   if (!d.accountAsked && !d.accountId) {
@@ -153,14 +162,74 @@ async function nextScreen(s: IChatEntrySession, ctx: ParseContext, showAllCatego
       const picks = accounts.map((a) => button(s, a.name, "acc", a.id));
       return {
         text: `${title}\n${head}\n\nWhich account was it ${d.kind === "income" ? "paid into" : "paid from"}?`,
-        buttons: [...rows(picks, 2), [button(s, "Skip", "skip", "acc"), undo]],
+        buttons: [...rows(picks, 2), [button(s, "Skip", "skip", "acc"), edit, undo]],
       };
     }
   }
   return {
     text: `${title}\n${head}`,
-    buttons: [[undo, button(s, d.notes ? "📝 Edit note" : "📝 Add note", "note")]],
+    buttons: [[undo, edit], [button(s, d.notes ? "📝 Edit note" : "📝 Add note", "note")]],
   };
+}
+
+async function categoryButtons(s: IChatEntrySession, ctx: ParseContext, showAll: boolean): Promise<ChatButton[][]> {
+  const ordered = await categoryOrder(ctx);
+  const shown = showAll ? ordered : ordered.slice(0, TOP_CATEGORIES);
+  const buttons = rows(shown.map((c) => button(s, c.name, "cat", c.id)), 3);
+  if (!showAll && ordered.length > TOP_CATEGORIES) buttons.push([button(s, "More…", "more")]);
+  return buttons;
+}
+
+function incomeTypeButtons(s: IChatEntrySession): ChatButton[][] {
+  return rows(INCOME_TYPES.map((t) => button(s, incomeLabel(t), "inc", t)), 2);
+}
+
+// ── Editing a saved entry (FFD-42) ──────────────────────────────────────────
+
+const DATE_CHOICES = 4; // Today, Yesterday and the two days before
+
+/** Fields that can be changed for this entry, as [field, label]. */
+function editChoices(s: IChatEntrySession, ctx: ParseContext): [EditField, string][] {
+  const d = s.draft;
+  const hasSubs = d.kind === "expense" && Boolean(categoryOf(ctx, d.categoryId)?.subcategories.length);
+  const choices: [EditField, string][] = [
+    ["amount", "Amount"],
+    ["category", d.kind === "income" ? "Type" : "Category"],
+    ["subcategory", "Subcategory"],
+    ["account", "Account"],
+    ["date", "Date"],
+  ];
+  return choices.filter(([field]) => field !== "subcategory" || hasSubs);
+}
+
+async function editQuestion(s: IChatEntrySession, ctx: ParseContext, showAll: boolean): Promise<Screen> {
+  const d = s.draft;
+  const back = button(s, "⬅️ Back", "back");
+  switch (s.editing) {
+    case "amount":
+      return { text: "✏️ Type the new amount, e.g. 45.50", buttons: [[back]] };
+    case "date": {
+      const days = Array.from({ length: DATE_CHOICES }, (_, i) => daysBefore(ctx.today, i));
+      const picks = days.map((day) => button(s, dateLabel(day, ctx.today), "date", day));
+      return { text: '✏️ Which date? Tap one, or type it, e.g. "Nov 3".', buttons: [...rows(picks, 2), [back]] };
+    }
+    case "category":
+      return d.kind === "income"
+        ? { text: "✏️ What kind of income?", buttons: [...incomeTypeButtons(s), [back]] }
+        : { text: "✏️ Which category?", buttons: [...(await categoryButtons(s, ctx, showAll)), [back]] };
+    case "subcategory": {
+      const subs = (categoryOf(ctx, d.categoryId)?.subcategories ?? []).map((name, i) => button(s, name, "sub", i));
+      return { text: "✏️ Which subcategory?", buttons: [...rows(subs, 2), [button(s, "None", "sub", "none"), back]] };
+    }
+    case "account": {
+      const picks = accountChoices(ctx, s).map((a) => button(s, a.name, "acc", a.id));
+      return { text: "✏️ Which account?", buttons: [...rows(picks, 2), [button(s, "None", "acc", "none"), back]] };
+    }
+    default: {
+      const picks = editChoices(s, ctx).map(([field, label]) => button(s, label, "ef", field));
+      return { text: "✏️ What do you want to change?", buttons: [...rows(picks, 2), [back]] };
+    }
+  }
 }
 
 /**
@@ -263,9 +332,43 @@ function emptyDraft(kind: "expense" | "income", ctx: ParseContext): IEntryDraft 
   };
 }
 
-function awaitText(s: IChatEntrySession, what: "amount" | "note"): void {
+function awaitText(s: IChatEntrySession, what: Awaiting): void {
   s.awaiting = what;
   s.awaitingUntil = new Date(Date.now() + ANSWER_WINDOW_MINUTES * 60 * 1000);
+}
+
+function stopEditing(s: IChatEntrySession): void {
+  s.editing = null;
+  s.awaiting = null;
+  s.awaitingUntil = null;
+}
+
+async function setDate(s: IChatEntrySession, date: string): Promise<void> {
+  s.draft.date = date;
+  await updateEntry(s, { date: new Date(date), month: date.slice(0, 7) });
+}
+
+/**
+ * Applies a typed amount or date. Returns false if the text isn't one. For a
+ * saved entry this is an edit: the saved expense/income is updated too.
+ */
+async function answerTyped(s: IChatEntrySession, what: Extract<Awaiting, "amount" | "date">, text: string, ctx: ParseContext): Promise<boolean> {
+  if (what === "amount") {
+    const amount = readAmount(text);
+    if (amount === null) return false;
+    s.draft.amount = amount;
+    await updateEntry(s, { amount });
+  } else {
+    const date = readDate(text, ctx.today);
+    if (date === null) return false;
+    await setDate(s, date);
+  }
+  stopEditing(s);
+  if (s.status === "saved") {
+    await s.save();
+    log("chat_entry_edited", { kind: s.draft.kind, field: what, sessionId: String(s._id) });
+  }
+  return true;
 }
 
 /** Moves the session forward (saving when ready) and shows the next question. */
@@ -309,20 +412,17 @@ export async function handleEntryText(channel: MessagingChannel, d: EntryDecisio
     await open.save();
     return show(channel, open, ctx);
   }
-  if (open?.awaiting === "amount") {
-    const amount = readAmount(event.text);
-    if (amount !== null) {
-      open.draft.amount = amount;
-      open.awaiting = null;
-      open.awaitingUntil = null;
-      return advance(channel, open, ctx);
+  if (open?.awaiting === "amount" || open?.awaiting === "date") {
+    if (await answerTyped(open, open.awaiting, event.text, ctx)) {
+      return open.status === "collecting" ? advance(channel, open, ctx) : show(channel, open, ctx);
     }
-    // Not an amount. If it's a new entry, drop the old question; if it's just
+    // Not an answer. If it's a new entry, drop the old question; if it's just
     // chat, stay quiet and keep waiting.
     parsed = await readMessage(event.text, ctx, getModelCall());
     if (parsed.kind === "not_entry") return;
-    open.status = "cancelled";
-    open.awaiting = null;
+    // An unsaved entry is cancelled; a saved one just stops editing.
+    if (open.status === "collecting") open.status = "cancelled";
+    stopEditing(open);
     await open.save();
     await show(channel, open, ctx);
   }
@@ -380,6 +480,15 @@ export async function handleEntryButton(channel: MessagingChannel, d: ButtonDeci
   const saved = s.status === "saved";
   const stale = () => channel.answerButton(event.callbackId, "That step is already done.");
 
+  const editing = saved ? s.editing : null;
+  // Toast after a change made through ✏️ Edit.
+  let toast: string | undefined;
+  const edited = (field: EditField) => {
+    log("chat_entry_edited", { kind: s.draft.kind, field, sessionId: String(s._id) });
+    stopEditing(s);
+    toast = "Updated";
+  };
+
   switch (action) {
     case "cancel": {
       if (!collecting) return stale();
@@ -390,38 +499,64 @@ export async function handleEntryButton(channel: MessagingChannel, d: ButtonDeci
       return channel.answerButton(event.callbackId, "Cancelled");
     }
     case "more": {
-      if (!collecting) return stale();
+      if (!collecting && editing !== "category") return stale();
       await show(channel, s, ctx, undefined, true);
       return channel.answerButton(event.callbackId);
     }
     case "cat": {
       const category = ctx.categories.find((c) => c.id === arg && c.type !== "income");
-      if (!collecting || !category) return stale();
-      s.draft.categoryId = new Types.ObjectId(category.id);
-      await channel.answerButton(event.callbackId);
-      return advance(channel, s, ctx);
+      if (!category || s.draft.kind !== "expense") return stale();
+      if (collecting) {
+        s.draft.categoryId = new Types.ObjectId(category.id);
+        await channel.answerButton(event.callbackId);
+        return advance(channel, s, ctx);
+      }
+      if (editing !== "category") return stale();
+      if (String(s.draft.categoryId) !== category.id) {
+        // A new category: its subcategory is asked again (if it has any).
+        s.draft.categoryId = new Types.ObjectId(category.id);
+        s.draft.subcategory = "";
+        await updateEntry(s, { categoryId: s.draft.categoryId, subcategory: "" });
+      }
+      edited("category");
+      if (category.subcategories.length && !s.draft.subcategory) s.editing = "subcategory";
+      break;
     }
     case "inc": {
-      if (!collecting || !(INCOME_TYPES as readonly string[]).includes(arg ?? "")) return stale();
+      if (!(INCOME_TYPES as readonly string[]).includes(arg ?? "") || s.draft.kind !== "income") return stale();
       s.draft.incomeType = arg as IncomeType;
-      await channel.answerButton(event.callbackId);
-      return advance(channel, s, ctx);
+      if (collecting) {
+        await channel.answerButton(event.callbackId);
+        return advance(channel, s, ctx);
+      }
+      if (editing !== "category") return stale();
+      await updateEntry(s, { type: s.draft.incomeType });
+      edited("category");
+      break;
     }
     case "sub": {
       const category = categoryOf(ctx, s.draft.categoryId);
-      const name = category?.subcategories[Number(arg)];
-      if (!saved || !name) return stale();
+      const name = arg === "none" ? "" : category?.subcategories[Number(arg)];
+      if (!saved || name === undefined) return stale();
       s.draft.subcategory = name;
       s.draft.subcategoryAsked = true;
       await updateEntry(s, { subcategory: name });
+      if (editing) edited("subcategory");
       break;
     }
     case "acc": {
-      const account = ctx.accounts.find((a) => a.id === arg);
-      if (!saved || !account) return stale();
-      s.draft.accountId = new Types.ObjectId(account.id);
+      const account = arg === "none" ? null : ctx.accounts.find((a) => a.id === arg);
+      if (!saved || account === undefined) return stale();
+      s.draft.accountId = account ? new Types.ObjectId(account.id) : null;
       s.draft.accountAsked = true;
       await updateEntry(s, { accountId: s.draft.accountId });
+      if (editing) edited("account");
+      break;
+    }
+    case "date": {
+      if (editing !== "date" || !arg || !/^\d{4}-\d{2}-\d{2}$/.test(arg) || arg > ctx.today) return stale();
+      await setDate(s, arg);
+      edited("date");
       break;
     }
     case "skip": {
@@ -430,8 +565,30 @@ export async function handleEntryButton(channel: MessagingChannel, d: ButtonDeci
       else s.draft.accountAsked = true;
       break;
     }
+    case "edit": {
+      if (!saved) return stale();
+      stopEditing(s);
+      s.editing = "menu";
+      break;
+    }
+    case "ef": {
+      const field = EDIT_FIELDS.find((f) => f === arg && f !== "menu");
+      if (!saved || !editing || !field) return stale();
+      stopEditing(s);
+      s.editing = field;
+      if (field === "amount" || field === "date") awaitText(s, field);
+      break;
+    }
+    case "back": {
+      if (!saved) return stale();
+      const toMenu = editing !== null && editing !== "menu";
+      stopEditing(s);
+      if (toMenu) s.editing = "menu";
+      break;
+    }
     case "note": {
       if (!saved) return stale();
+      stopEditing(s);
       awaitText(s, "note");
       break;
     }
@@ -440,7 +597,7 @@ export async function handleEntryButton(channel: MessagingChannel, d: ButtonDeci
       const Model = s.draft.kind === "expense" ? Expense : Income;
       await (Model as typeof Expense).deleteOne({ _id: s.entryId });
       s.status = "undone";
-      s.awaiting = null;
+      stopEditing(s);
       await s.save();
       log("chat_entry_undone", { kind: s.draft.kind, sessionId: String(s._id) });
       await show(channel, s, ctx);
@@ -452,5 +609,5 @@ export async function handleEntryButton(channel: MessagingChannel, d: ButtonDeci
 
   await s.save();
   await show(channel, s, ctx);
-  await channel.answerButton(event.callbackId);
+  await channel.answerButton(event.callbackId, toast);
 }

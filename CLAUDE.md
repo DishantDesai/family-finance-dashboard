@@ -156,6 +156,6 @@ Roadmap, decisions and hand-offs for this repo live on the **Projectboard** boar
 - Starting or finishing an item → `projectboard_move` (in_progress / done)
 - A choice between options → `projectboard_log_decision`, including the rejected options and the reason
 - Before ending a session that touched an item → `projectboard_session_note` (what changed and the next step)
-- Reference items as `FFD-n` in commit messages so the git hook links them
+- Commit messages start with the item: `FFD-n: <message>`. The git hooks add the prefix if it's missing and link the commit to the item. The prefix comes from an `FFD-n` in the message, then the branch name, then the most recently active in-progress item, so move the item you're working on to in_progress before committing.
 
 `projectboard/` is a **separate, generic product** (planned SaaS) and lives under its own project, `PB`. Never import finance-dashboard code into it, and keep its three packages (`server`, `mcp`, `web`) independent of each other.

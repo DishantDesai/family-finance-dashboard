@@ -21,15 +21,54 @@ Usage:
                                            Write ${REPO_CONFIG_FILE} here (and create the project)
   projectboard config [--url URL] [--key KEY]
                                            Save or show API settings (${userConfigPath()})
-  projectboard install-git-hook            Add a post-commit hook to this repo that runs \`commit\`
+  projectboard commit-msg FILE [SOURCE]    Start the commit message in FILE with its item ref
+                                           ("KEY-12: …"), for the prepare-commit-msg hook
+  projectboard install-git-hook            Add git hooks to this repo: post-commit runs \`commit\`,
+                                           prepare-commit-msg runs \`commit-msg\`
 
 Environment overrides: PROJECTBOARD_API_URL, PROJECTBOARD_API_KEY, PROJECTBOARD_PROJECT, PROJECTBOARD_ACTOR`;
 
 const SELF = fileURLToPath(import.meta.url);
 const HOOK_MARKER = "# projectboard:post-commit";
+const PREPARE_HOOK_MARKER = "# projectboard:prepare-commit-msg";
 
 function git(args: string[]): string {
   return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+}
+
+/**
+ * Picks the item a commit belongs to: one named in the message, then one in
+ * the branch name, then (if the board is reachable) the most recently active
+ * in-progress item.
+ */
+async function commitRef(api: ProjectboardClient | null, project: string, message: string): Promise<string | null> {
+  const refRe = new RegExp(`\\b${project}-\\d+\\b`, "i");
+  const inMessage = message.match(refRe);
+  if (inMessage) return inMessage[0].toUpperCase();
+  try {
+    const inBranch = git(["rev-parse", "--abbrev-ref", "HEAD"]).match(refRe);
+    if (inBranch) return inBranch[0].toUpperCase();
+  } catch {
+    /* no branch yet */
+  }
+  if (!api) return null;
+  const active = await api.listItems(project, { status: "in_progress" }, 2500);
+  active.sort((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt));
+  return active[0]?.ref ?? null;
+}
+
+/** Adds `line` to a git hook script once (found by its marker), creating the script if needed. */
+function installHook(name: string, marker: string, line: string): void {
+  const gitDir = resolve(git(["rev-parse", "--git-common-dir"]));
+  const hookPath = join(gitDir, "hooks", name);
+  const current = existsSync(hookPath) ? readFileSync(hookPath, "utf8") : "#!/bin/sh\n";
+  if (current.includes(marker)) {
+    console.log(`Already installed in ${hookPath}`);
+    return;
+  }
+  writeFileSync(hookPath, `${current.replace(/\n?$/, "\n")}${marker}\n${line}\n`);
+  chmodSync(hookPath, 0o755);
+  console.log(`Installed ${hookPath}`);
 }
 
 async function main() {
@@ -94,6 +133,24 @@ async function main() {
       return;
     }
 
+    case "commit-msg": {
+      // Runs from prepare-commit-msg: never fail or block the commit.
+      const [file, source] = rest;
+      if (!file || !cfg.project || source === "merge" || source === "squash") return;
+      try {
+        const original = readFileSync(file, "utf8");
+        if (new RegExp(`^\\s*${cfg.project}-\\d+\\b`, "i").test(original)) return;
+        // "KEY-?: …" is a placeholder for "the ticket in progress" (e.g. from a commit message generator).
+        const message = original.replace(new RegExp(`^\\s*${cfg.project}-\\?:?\\s*`, "i"), "").replace(/^\s+/, "");
+        const ref = await commitRef(cfg.apiKey ? api : null, cfg.project, message).catch(() => null);
+        if (ref) writeFileSync(file, `${ref}: ${message}`);
+        else if (message !== original) writeFileSync(file, message);
+      } catch {
+        /* the commit itself is what matters */
+      }
+      return;
+    }
+
     case "init": {
       const key = values.project?.toUpperCase();
       if (!key) throw new Error("Usage: projectboard init --project KEY [--name NAME] [--create]");
@@ -121,17 +178,8 @@ async function main() {
     }
 
     case "install-git-hook": {
-      const gitDir = resolve(git(["rev-parse", "--git-common-dir"]));
-      const hookPath = join(gitDir, "hooks", "post-commit");
-      const line = `${HOOK_MARKER}\n(node "${SELF}" commit &) >/dev/null 2>&1\n`;
-      const current = existsSync(hookPath) ? readFileSync(hookPath, "utf8") : "#!/bin/sh\n";
-      if (current.includes(HOOK_MARKER)) {
-        console.log(`Already installed in ${hookPath}`);
-        return;
-      }
-      writeFileSync(hookPath, `${current.replace(/\n?$/, "\n")}${line}`);
-      chmodSync(hookPath, 0o755);
-      console.log(`Installed ${hookPath}`);
+      installHook("post-commit", HOOK_MARKER, `(node "${SELF}" commit &) >/dev/null 2>&1`);
+      installHook("prepare-commit-msg", PREPARE_HOOK_MARKER, `node "${SELF}" commit-msg "$1" "$2" >/dev/null 2>&1 || true`);
       return;
     }
 

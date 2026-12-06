@@ -17,7 +17,7 @@ import {
  * account and note buttons).
  *
  * Lifecycle: collecting (asking amount/category) → saved (optional questions,
- * Undo) → undone | cancelled. Kept for 7 days so Undo keeps working, then
+ * Edit, Undo) → undone | cancelled. Kept for 7 days so Undo keeps working, then
  * deleted automatically.
  */
 
@@ -25,8 +25,12 @@ export const SESSION_STATUSES = ["collecting", "saved", "undone", "cancelled"] a
 export type SessionStatus = (typeof SESSION_STATUSES)[number];
 
 /** Typed answers the bot is waiting for. Everything else is a button. */
-export const AWAITING = ["amount", "note"] as const;
+export const AWAITING = ["amount", "note", "date"] as const;
 export type Awaiting = (typeof AWAITING)[number];
+
+/** What the sender is changing after saving, via ✏️ Edit (FFD-42). "menu" = picking what to change. */
+export const EDIT_FIELDS = ["menu", "amount", "category", "subcategory", "account", "date"] as const;
+export type EditField = (typeof EDIT_FIELDS)[number];
 
 export const SESSION_TTL_DAYS = 7;
 /** A typed answer is only taken this long after the question. */
@@ -57,6 +61,7 @@ export interface IChatEntrySession extends Document {
   status: SessionStatus;
   awaiting: Awaiting | null;
   awaitingUntil: Date | null;
+  editing: EditField | null;
   draft: IEntryDraft;
   /** The saved Expense or Income, once saved. */
   entryId: Types.ObjectId | null;
@@ -94,6 +99,7 @@ const ChatEntrySessionSchema = new Schema<IChatEntrySession>(
     status: { type: String, enum: SESSION_STATUSES, default: "collecting" },
     awaiting: { type: String, enum: [...AWAITING, null], default: null },
     awaitingUntil: { type: Date, default: null },
+    editing: { type: String, enum: [...EDIT_FIELDS, null], default: null },
     draft: { type: DraftSchema, required: true },
     entryId: { type: Schema.Types.ObjectId, default: null },
     promptMessageId: { type: String, default: null },

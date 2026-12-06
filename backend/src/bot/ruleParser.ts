@@ -367,8 +367,18 @@ function notesFrom(original: string, meta: Scratch): string {
 export function readAmount(text: string): number | null {
   const s = new Scratch(text.trim().toLowerCase());
   const amount = takeAmount(s);
-  // The answer should be (almost) only the amount.
-  return amount && s.text.replace(/[\s.,!]/g, "").length <= 6 ? amount.value : null;
+  // The answer must be only the amount ("45", "$45.50", "it was about 45").
+  // "dinner 30" is a new entry, not an answer.
+  const rest = s.text.replace(/\b(?:it|it's|its|was|is|about|around|approx|total|only|just|ok|okay)\b/g, "");
+  return amount && rest.replace(/[\s.,!~]/g, "").length === 0 ? amount.value : null;
+}
+
+/** A typed answer to "which date?": "yesterday", "nov 3", "2026-11-03", "3 days ago". */
+export function readDate(text: string, today: string): string | null {
+  const s = new Scratch(text.trim().toLowerCase());
+  const date = takeDate(s, today);
+  // The answer should be (almost) only the date.
+  return date && s.text.replace(/[\s.,!]|\bon\b|\bthe\b/g, "").length <= 3 ? date : null;
 }
 
 // ── Main ────────────────────────────────────────────────────────────────────
