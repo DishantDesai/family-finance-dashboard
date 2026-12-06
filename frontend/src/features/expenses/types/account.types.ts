@@ -25,3 +25,12 @@ export const ACCOUNT_TYPE_META: Record<AccountType, { label: string; emoji: stri
   cash:         { label: "Cash",          emoji: "💵", color: "#f59e0b" },
   other:        { label: "Other",         emoji: "💰", color: "#94a3b8" },
 };
+
+/**
+ * The account id to send back to the API. Expense and income lists come with
+ * the account populated (an object), but create/update calls take its id.
+ */
+export function accountIdOf(account: PaymentAccount | string | null | undefined): string | null {
+  if (!account) return null;
+  return typeof account === "string" ? account : account._id;
+}

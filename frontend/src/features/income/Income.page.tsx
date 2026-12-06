@@ -21,6 +21,7 @@ import { IncomeMonthGroup } from "./components/organisms/IncomeMonthGroup";
 import { IncomeForm } from "./components/organisms/IncomeForm";
 import type { Income } from "./types/income.types";
 import type { Owner, IncomeType } from "@/lib/constants/enums";
+import { accountIdOf } from "@/features/expenses/types/account.types";
 
 const TYPE_OPTIONS = [
   { value: "all", label: "All Types" },
@@ -81,7 +82,7 @@ export function IncomePage() {
         month,
         notes: income.notes,
         goalAllocation: income.goalAllocation,
-        accountId: income.accountId,
+        accountId: accountIdOf(income.accountId),
       });
       toast.success(`Income copied to ${formatDate(newDate)}`);
     } catch {

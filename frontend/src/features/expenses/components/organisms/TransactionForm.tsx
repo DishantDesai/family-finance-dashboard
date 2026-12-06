@@ -16,6 +16,7 @@ import {
   useIncomeSources,
 } from "@/features/income/hooks/useIncome";
 import type { Expense, CreateExpenseDto } from "../../types/expense.types";
+import { accountIdOf } from "@/features/expenses/types/account.types";
 import type {
   Income,
   CreateIncomeDto,
@@ -365,8 +366,7 @@ export function TransactionForm({
         notes: editingExpense.notes ?? "",
         isRecurring: editingExpense.isRecurring ?? false,
         recurringDay: editingExpense.recurringDay ?? 1,
-        accountId:
-          (editingExpense.accountId as { _id: string } | null)?._id ?? null,
+        accountId: accountIdOf(editingExpense.accountId),
       });
     } else if (editingIncome) {
       setKind("income");
@@ -377,7 +377,7 @@ export function TransactionForm({
         source: editingIncome.source,
         date: editingIncome.date.slice(0, 10),
         notes: editingIncome.notes ?? "",
-        accountId: editingIncome.accountId ?? null,
+        accountId: accountIdOf(editingIncome.accountId),
       });
     } else {
       setKind(initialKind);

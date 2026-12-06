@@ -9,6 +9,7 @@ import type { Owner, IncomeType } from "@/lib/constants/enums";
 import { useIncomeMutation, useIncomeSources } from "../../hooks/useIncome";
 import { useAccounts } from "@/features/expenses/hooks/useAccounts";
 import type { Income, CreateIncomeDto } from "../../types/income.types";
+import { accountIdOf } from "@/features/expenses/types/account.types";
 
 interface IncomeFormProps {
   open: boolean;
@@ -42,7 +43,7 @@ export function IncomeForm({ open, onClose, income }: IncomeFormProps) {
         source: income.source,
         date: income.date.slice(0, 10),
         notes: income.notes ?? "",
-        accountId: income.accountId ?? null,
+        accountId: accountIdOf(income.accountId),
       });
     } else {
       setForm(defaultForm);
