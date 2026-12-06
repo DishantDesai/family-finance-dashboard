@@ -1,7 +1,7 @@
-# Graph Report - /Users/dishantdesai/Desktop/Freelancing/family-finance-dashboard  (2026-12-05)
+# Graph Report - /Users/dishantdesai/Desktop/Freelancing/family-finance-dashboard  (2026-12-06)
 
 ## Corpus Check
-- 290 files · ~223,347 words
+- 290 files · ~224,470 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -1254,11 +1254,11 @@ Nodes (0):
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `error()` connect `Community 0` to `Community 1`, `Community 3`, `Community 37`, `Community 8`, `Community 41`, `Community 12`, `Community 48`, `Community 51`, `Community 22`?**
-  _High betweenness centrality (0.102) - this node is a cross-community bridge._
+  _High betweenness centrality (0.090) - this node is a cross-community bridge._
 - **Why does `success()` connect `Community 0` to `Community 1`, `Community 3`, `Community 37`, `Community 7`, `Community 8`, `Community 41`, `Community 44`, `Community 12`, `Community 48`?**
-  _High betweenness centrality (0.071) - this node is a cross-community bridge._
+  _High betweenness centrality (0.076) - this node is a cross-community bridge._
 - **Why does `connect()` connect `Community 1` to `Community 0`, `Community 9`, `Community 2`?**
-  _High betweenness centrality (0.059) - this node is a cross-community bridge._
+  _High betweenness centrality (0.064) - this node is a cross-community bridge._
 - **Are the 119 inferred relationships involving `error()` (e.g. with `run()` and `handleGenerate()`) actually correct?**
   _`error()` has 119 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 115 inferred relationships involving `success()` (e.g. with `copy()` and `run()`) actually correct?**

@@ -258,10 +258,11 @@ function takeAmount(s: Scratch): { value: number; sure: boolean } | null {
 
 // ── Income and categories ───────────────────────────────────────────────────
 
-function takeIncome(s: Scratch): IncomeType | null {
+/** Null: not income. `{ type: null }`: income, but the kind wasn't said. */
+function takeIncome(s: Scratch): { type: IncomeType | null } | null {
   for (const { words, type } of INCOME_KEYWORDS) {
     for (const w of [...words].sort((a, b) => b.length - a.length)) {
-      if (findPhrase(s.text, w)) return type;
+      if (findPhrase(s.text, w)) return { type };
     }
   }
   return null;
@@ -391,8 +392,8 @@ export function parseWithRules(text: string, ctx: ParseContext): RuleParse {
   const amount = takeAmount(work);
   const meta = new Scratch(work.text);
 
-  const incomeType = takeIncome(work);
-  const category = incomeType ? null : takeCategory(work, ctx);
+  const income = takeIncome(work);
+  const category = income ? null : takeCategory(work, ctx);
   const { owner, span } = takeOwner(work, ctx.sender);
   if (span) meta.mask(span.start, span.end);
 
@@ -409,9 +410,9 @@ export function parseWithRules(text: string, ctx: ParseContext): RuleParse {
   if (!amount) {
     // Named a category or income but no amount: keep what we understood, so
     // the bot only has to ask "how much?".
-    if (incomeType) {
+    if (income) {
       return {
-        result: { kind: "unclear", reason: "I couldn't find the amount.", partial: { ...shared, kind: "income", incomeType, source: notes } },
+        result: { kind: "unclear", reason: "I couldn't find the amount.", partial: { ...shared, kind: "income", incomeType: income.type, source: notes } },
         confident: true,
       };
     }
@@ -436,8 +437,8 @@ export function parseWithRules(text: string, ctx: ParseContext): RuleParse {
 
   const base = { ...shared, amount: amount.value };
 
-  if (incomeType) {
-    return { result: { ...base, kind: "income", incomeType, source: base.notes }, confident: amount.sure };
+  if (income) {
+    return { result: { ...base, kind: "income", incomeType: income.type, source: base.notes }, confident: amount.sure };
   }
 
   const chosen = category?.category ?? expenseCategories(ctx).find((c) => c.name === "Other");

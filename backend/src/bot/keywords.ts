@@ -91,18 +91,22 @@ export const CATEGORY_KEYWORDS: CategoryKeyword[] = [
   { words: ["flight", "flights", "hotel", "airbnb", "trip"], categories: ["Other"] },
 ];
 
-/** Words that mean money came in. Checked in this order. */
-export const INCOME_KEYWORDS: { words: string[]; type: IncomeType }[] = [
+/**
+ * Words that mean money came in. Checked in this order. `type: null` means the
+ * word only says "income", not which kind: the bot asks for the type.
+ */
+export const INCOME_KEYWORDS: { words: string[]; type: IncomeType | null }[] = [
   { words: ["salary", "paycheck", "paycheque", "pay cheque", "payroll", "payday", "pay day"], type: "salary" },
   { words: ["bonus"], type: "bonus" },
   { words: ["dividend", "dividends"], type: "dividend" },
   {
     words: [
       "refund", "refunded", "cashback", "cash back", "interest earned", "reimbursement", "reimbursed", "tax return",
-      "income", "received", "got paid", "freelance", "side income",
+      "freelance", "side income",
     ],
     type: "other",
   },
+  { words: ["income", "received", "got paid"], type: null },
 ];
 
 /** Words that mean "this one is for the whole family". */

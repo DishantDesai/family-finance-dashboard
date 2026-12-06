@@ -69,7 +69,8 @@ export interface ExpenseDraft extends DraftBase {
 
 export interface IncomeDraft extends DraftBase {
   kind: "income";
-  incomeType: IncomeType;
+  /** Null when the message only said "income": the bot asks for the type. */
+  incomeType: IncomeType | null;
   source: string;
 }
 
