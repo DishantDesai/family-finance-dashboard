@@ -1,0 +1,25 @@
+# Files NOT sent to Docker as the build context (FFD-50).
+# Unlike .gitignore, patterns match from the context root: use **/ for "any depth".
+
+# Dependencies and build output: the image installs and builds its own (Linux) copies
+node_modules/
+dist/
+
+# Secrets: anything COPY'd stays in an image layer forever. Keep only the example file.
+.env*
+!.env.example
+
+# Docker's own files: the image doesn't need them
+Dockerfile*
+.dockerignore
+compose.yaml
+
+# Learning notes: editing them shouldn't invalidate the COPY . . cache
+docs/
+
+# Editor, OS, AI-assistant and log noise
+.claude/
+.vscode/
+.idea/
+**/.DS_Store
+**/*.log

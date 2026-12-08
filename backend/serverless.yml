@@ -20,7 +20,6 @@ provider:
     ANTHROPIC_API_KEY: ${env:ANTHROPIC_API_KEY}
     TELEGRAM_BOT_TOKEN: ${env:TELEGRAM_BOT_TOKEN}
     TELEGRAM_WEBHOOK_SECRET: ${env:TELEGRAM_WEBHOOK_SECRET}
-    TELEGRAM_WEBHOOK_URL: ${env:TELEGRAM_WEBHOOK_URL, ''}
     NODE_ENV: ${self:provider.stage}
   httpApi:
     cors:
@@ -346,7 +345,7 @@ functions:
     handler: src/handlers/cron.processRecurring
     timeout: 60
     events:
-      - schedule: cron(0 6 * * ? *)   # 6am UTC daily (2am EDT)
+      - schedule: cron(0 6 * * ? *) # 6am UTC daily (2am EDT)
 
   # ─── Contribution Rooms ──────────────────────────────────────────────────
   getContributionRooms:
