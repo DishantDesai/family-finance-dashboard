@@ -21,20 +21,6 @@ provider:
     TELEGRAM_BOT_TOKEN: ${env:TELEGRAM_BOT_TOKEN}
     TELEGRAM_WEBHOOK_SECRET: ${env:TELEGRAM_WEBHOOK_SECRET}
     NODE_ENV: ${self:provider.stage}
-  httpApi:
-    cors:
-      allowedOrigins:
-        - "*"
-      allowedMethods:
-        - GET
-        - POST
-        - PUT
-        - PATCH
-        - DELETE
-        - OPTIONS
-      allowedHeaders:
-        - Content-Type
-        - Authorization
 
 # Each function ships only its own handler (+ externals it uses) instead of one
 # shared zip with every handler, which had grown past Lambda's 250 MB unzipped limit.

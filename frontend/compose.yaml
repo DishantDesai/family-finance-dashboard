@@ -6,3 +6,6 @@ services:
       - "8080:8080"
     environment:
       PORT: "8080"
+      API_UPSTREAM: ${API_UPSTREAM}
+    volumes:
+      - ~/.ffd/htpasswd:/etc/nginx/auth/htpasswd:ro

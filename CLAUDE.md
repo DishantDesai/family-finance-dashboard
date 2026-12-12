@@ -44,26 +44,30 @@ TELEGRAM_WEBHOOK_SECRET=<random hex> # openssl rand -hex 32; Telegram echoes it 
 TELEGRAM_WEBHOOK_URL=https://<api-id>.execute-api.us-east-1.amazonaws.com/webhooks/telegram  # deployed webhook; Settings → Connect registers it with Telegram
 ```
 
-**frontend/.env**:
+**frontend/.env** (gitignored and dockerignored):
 ```
-VITE_API_BASE_URL=http://localhost:4000
+API_UPSTREAM=https://<api-id>.execute-api.us-east-1.amazonaws.com  # only read by docker compose (nginx /api proxy); Vite ignores non-VITE_ vars
+# VITE_API_BASE_URL=...  # optional override; by default the app calls the relative /api
 ```
+
+**Basic-auth stopgap (until OAuth, FFD-41/51)**: `~/.ffd/htpasswd` (outside the repo) is mounted by compose; on Cloud Run it comes from the Secret Manager secret `ffd-htpasswd`.
 
 ## Architecture
 
 ### Stack
 - **Frontend**: React 19 + TypeScript + Vite, Redux Toolkit (client state), React Query (server state/caching), Axios, Recharts, Tailwind CSS
 - **Backend**: Node.js 20 on AWS Lambda + API Gateway, Serverless Framework, Mongoose/MongoDB Atlas, Anthropic Claude API
-- **Local dev**: Serverless Offline emulates Lambda on port 4000; Vite serves frontend on port 5173
+- **Local dev**: Serverless Offline emulates Lambda on port 4000; Vite serves frontend on port 5173 and proxies `/api/*` → `localhost:4000` (prefix stripped)
+- **Hosting**: frontend = Docker image (multi-stage → nginx) on Google Cloud Run (`ffd-web`, us-east1); nginx serves the SPA and reverse-proxies `/api/*` to API Gateway (`API_UPSTREAM` env var). See `frontend/docs/docker-notes.md` and `frontend/docs/cloud-run-notes.md`
 
 ### Frontend Structure
 Feature-based modules under `frontend/src/features/` (dashboard, expenses, income, investments, goals, budgets, categories, ai-insights). Shared UI follows atomic design (`shared/atoms`, `shared/molecules`, `shared/organisms`). Path alias `@` maps to `./src`.
 
 ### Backend Structure
-Each domain has a handler file in `backend/src/handlers/` and a Mongoose model in `backend/src/models/`. Utility functions in `backend/src/utils/` cover DB connection, response formatting, and AI prompt building. Lambda functions are defined in `backend/serverless.yml` with timeouts of 29s (60s for AI insights) and CORS pre-configured for CloudFront and localhost:5173.
+Each domain has a handler file in `backend/src/handlers/` and a Mongoose model in `backend/src/models/`. Utility functions in `backend/src/utils/` cover DB connection, response formatting, and AI prompt building. Lambda functions are defined in `backend/serverless.yml` with timeouts of 29s (60s for AI insights). **No CORS**: every browser call is same-origin through `/api` (Vite proxy in dev, nginx in prod), so don't add CORS headers back. Note that serverless-offline adds `*` CORS by itself, so test CORS against AWS, not locally.
 
 ### Data Flow
-Frontend (React Query + Axios) → API Gateway (port 4000 dev) → Lambda handlers → MongoDB Atlas. AI insights are cached per-month in the `aiinsightcaches` collection to avoid redundant Claude API calls.
+Frontend (React Query + Axios, baseURL `/api`) → Vite proxy (dev) / nginx on Cloud Run (prod) → API Gateway (port 4000 dev) → Lambda handlers → MongoDB Atlas. AI insights are cached per-month in the `aiinsightcaches` collection to avoid redundant Claude API calls.
 
 ### API Surface (~28 Lambda functions)
 - `GET /dashboard/summary`

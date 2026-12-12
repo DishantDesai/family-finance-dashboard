@@ -2,7 +2,7 @@
 
 My learning notes from containerising the React app. **Open in preview** (VS Code: `⇧⌘V`, or view on GitHub) and click any ▶ row to expand its explanation.
 
-> Updated as I learn. Status: FFD-50 done ✅ (image, nginx, compose) · next: FFD-43 Cloud Run deploy ⏳
+> Updated as I learn. Status: FFD-50 done ✅ (image, nginx, compose) · next: FFD-44 Cloud Run hosting → see [cloud-run-notes.md](cloud-run-notes.md)
 
 **Contents**
 1. [Core ideas](#1-core-ideas)

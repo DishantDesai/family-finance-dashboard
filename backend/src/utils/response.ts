@@ -4,17 +4,14 @@ type ApiResponse = {
   body: string;
 };
 
-const CORS_HEADERS = {
+const JSON_HEADERS = {
   "Content-Type": "application/json",
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type,Authorization",
 };
 
 export function success(data: unknown, statusCode = 200): ApiResponse {
   return {
     statusCode,
-    headers: CORS_HEADERS,
+    headers: JSON_HEADERS,
     body: JSON.stringify({ data }),
   };
 }
@@ -22,7 +19,7 @@ export function success(data: unknown, statusCode = 200): ApiResponse {
 export function error(message: string, statusCode = 500): ApiResponse {
   return {
     statusCode,
-    headers: CORS_HEADERS,
+    headers: JSON_HEADERS,
     body: JSON.stringify({ error: message }),
   };
 }
