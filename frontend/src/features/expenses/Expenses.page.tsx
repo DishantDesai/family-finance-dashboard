@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useRegisterQuickAdd } from "@/lib/context/QuickAddContext";
 import { PageHeader } from "@/layout/PageHeader";
 import { Button } from "@/shared/atoms/Button/Button";
@@ -9,7 +9,7 @@ import { ConfirmDialog } from "@/shared/molecules/ConfirmDialog/ConfirmDialog";
 import { MonthNavigator } from "@/shared/molecules/MonthNavigator/MonthNavigator";
 import { formatCAD } from "@/lib/helpers/currency";
 import { currentMonthKey } from "@/lib/helpers/dates";
-import { getPeriodRange, DEFAULT_PERIOD } from "@/lib/helpers/periods";
+import { getPeriodRange, periodLabel, DEFAULT_PERIOD } from "@/lib/helpers/periods";
 import type { Period } from "@/lib/helpers/periods";
 import toast from "react-hot-toast";
 import {
@@ -121,6 +121,18 @@ export function ExpensesPage() {
     [monthIncome],
   );
 
+  // Period totals: earned vs spent. "Total Spent" leaves out family-support categories, so they're
+  // subtracted separately; saved = income − regular − family support, the same as Carry Forward.
+  const periodEarned = incStatsData?.grandTotal ?? 0;
+  const periodSpent = expStatsData?.grandTotal ?? 0;
+  const periodSupport = expStatsData?.familySupportTotal ?? 0;
+  const periodSaved = periodEarned - periodSpent - periodSupport;
+  const savingsRate = periodEarned > 0 ? periodSaved / periodEarned : null;
+  const periodName = periodLabel(period);
+  const reduceMotion = useReducedMotion();
+  const totalsFiltered =
+    filters.owner !== "all" || incomeOwner !== "all" || incomeType !== "all";
+
   // Cumulative carry forward — sum of (income − regularExpenses − familySupport) across all months ≤ selectedMonth
   const { data: carryForwardData } = useCarryForward(selectedMonth);
   const carryForward = carryForwardData?.carryForward ?? 0;
@@ -204,8 +216,8 @@ export function ExpensesPage() {
 
       {initialLoading ? (
         <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            {Array.from({ length: 6 }).map((_, i) => (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {Array.from({ length: 8 }).map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-xl" />
             ))}
           </div>
@@ -214,8 +226,8 @@ export function ExpensesPage() {
         </div>
       ) : (
         <>
-          {/* ── Metric cards (6) ────────────────────────────────────────────── */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          {/* ── Metric cards: this month (row 1), selected period (row 2) ──── */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {/* This Month — expense hero */}
             <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-rose-500 to-rose-600 px-5 py-4 text-white shadow-lg shadow-rose-200/60">
               <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-white/10" />
@@ -278,17 +290,89 @@ export function ExpensesPage() {
               </p>
             </motion.div>
 
-            {/* Total Spent (period) */}
+            {/* Family Support */}
             <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
               <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wide mb-1">
-                Total Spent
+                Family Support
               </p>
               <p className="text-xl font-bold text-slate-800 tabular-nums">
-                {formatCAD(expStatsData?.grandTotal ?? 0)}
+                {formatCAD(expStatsData?.familySupportAvg ?? 0)}
               </p>
-              <p className="text-[11px] text-slate-400 mt-1">
-                {expStatsData?.monthlyTotals.length ?? 0} mo
+              <p className="text-[11px] text-slate-400 mt-1">avg / month</p>
+            </div>
+
+            {/* Total Earned (period) */}
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-5 py-4">
+              <p className="text-[11px] text-emerald-700 font-medium uppercase tracking-wide mb-1">
+                Total Earned
               </p>
+              <p className="text-xl font-bold text-emerald-700 tabular-nums">
+                {formatCAD(periodEarned)}
+              </p>
+              <p className="text-[11px] text-emerald-600/80 mt-1">
+                {periodName}
+                {totalsFiltered && " · filtered"}
+              </p>
+            </div>
+
+            {/* Total Spent (period) */}
+            <div className="rounded-xl border border-rose-200 bg-rose-50/60 px-5 py-4">
+              <p className="text-[11px] text-rose-700 font-medium uppercase tracking-wide mb-1">
+                Total Spent
+              </p>
+              <p className="text-xl font-bold text-rose-700 tabular-nums">
+                {formatCAD(periodSpent)}
+              </p>
+              <p className="text-[11px] text-rose-600/80 mt-1">
+                {periodName} · {expStatsData?.monthlyTotals.length ?? 0} mo
+                {periodSupport > 0 && ` · + ${formatCAD(periodSupport)} family support`}
+              </p>
+            </div>
+
+            {/* Saved (period): earned − spent − family support */}
+            <div
+              className={[
+                "rounded-xl border px-5 py-4",
+                periodSaved >= 0
+                  ? "border-teal-200 bg-teal-50/60"
+                  : "border-amber-200 bg-amber-50/60",
+              ].join(" ")}
+            >
+              <p
+                className={[
+                  "text-[11px] font-medium uppercase tracking-wide mb-1",
+                  periodSaved >= 0 ? "text-teal-700" : "text-amber-700",
+                ].join(" ")}
+              >
+                {periodSaved >= 0 ? "Saved" : "Overspent"}
+              </p>
+              <p
+                className={[
+                  "text-xl font-bold tabular-nums",
+                  periodSaved >= 0 ? "text-teal-700" : "text-amber-700",
+                ].join(" ")}
+              >
+                {formatCAD(Math.abs(periodSaved))}
+              </p>
+              <p className="text-[11px] text-slate-500 mt-1">
+                {savingsRate === null
+                  ? "no income in this period"
+                  : `${Math.round(savingsRate * 100)}% of income`}
+              </p>
+              {periodEarned > 0 && (
+                <div
+                  className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-teal-100"
+                  role="img"
+                  aria-label={`Spent ${Math.round(Math.min((periodSpent + periodSupport) / periodEarned, 1) * 100)}% of income`}
+                >
+                  <motion.div
+                    className="h-full w-full origin-left rounded-full bg-rose-400"
+                    initial={reduceMotion ? false : { scaleX: 0 }}
+                    animate={{ scaleX: Math.min((periodSpent + periodSupport) / periodEarned, 1) }}
+                    transition={{ type: "spring", stiffness: 120, damping: 20 }}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Avg / Month */}
@@ -299,18 +383,7 @@ export function ExpensesPage() {
               <p className="text-xl font-bold text-slate-800 tabular-nums">
                 {formatCAD(expStatsData?.avgMonthly ?? 0)}
               </p>
-              <p className="text-[11px] text-slate-400 mt-1">monthly avg</p>
-            </div>
-
-            {/* Family Support */}
-            <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
-              <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wide mb-1">
-                Family Support
-              </p>
-              <p className="text-xl font-bold text-slate-800 tabular-nums">
-                {formatCAD(expStatsData?.familySupportAvg ?? 0)}
-              </p>
-              <p className="text-[11px] text-slate-400 mt-1">avg / month</p>
+              <p className="text-[11px] text-slate-400 mt-1">spent, monthly avg</p>
             </div>
           </div>
 

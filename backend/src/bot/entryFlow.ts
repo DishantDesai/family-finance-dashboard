@@ -18,6 +18,7 @@ import { log, logError } from "./log";
 import type { CategoryOption, ParseContext, ParseResult } from "./parseEntry";
 import { readMessage } from "./readMessage";
 import { readAmount, readDate } from "./ruleParser";
+import { findDuplicates } from "../utils/duplicates";
 
 /**
  * The chat conversation for one entry (FFD-32 + FFD-33).
@@ -27,6 +28,9 @@ import { readAmount, readDate } from "./ruleParser";
  *   "expense"               → "how much?" → [category buttons] → saved → [subcategory] → [account] → …
  *   ✏️ Edit on a saved entry → [Amount] [Category] [Subcategory] [Account] [Date] → the
  *                              saved expense/income is updated in place (FFD-42)
+ *
+ * Before saving, if an entry with the same amount within ±3 days exists
+ * (anyone's, same kind), the bot asks "add this one anyway?" [Yes] [No] (FFD-53).
  *
  * Only what the message didn't say is asked. The amount and (for expenses)
  * the category are needed before saving; subcategory and account are asked
@@ -86,6 +90,18 @@ function summary(s: IChatEntrySession, ctx: ParseContext): string {
   return [first, second, d.notes ? `📝 ${d.notes}` : ""].filter(Boolean).join("\n");
 }
 
+/** "Already added: $45.50 · Groceries › Costco · Dec 9 · by Jhanvi (and 2 more)", then "📝 note" if it has one. */
+function duplicateLine(s: IChatEntrySession, ctx: ParseContext): string {
+  const dup = s.duplicate;
+  if (!dup || s.draft.amount === null) return "";
+  const category = dup.incomeType ? incomeLabel(dup.incomeType) : categoryOf(ctx, dup.categoryId)?.name;
+  const what = category && dup.subcategory ? `${category} › ${dup.subcategory}` : category;
+  const line = [money.format(s.draft.amount), what, dateLabel(dup.date, ctx.today), `by ${dup.owner}`].filter(Boolean).join(" · ");
+  const more = dup.others ? ` (and ${dup.others} more)` : "";
+  const note = dup.notes ? `\n📝 ${dup.notes.slice(0, 200)}` : "";
+  return `Already added: ${line}${more}${note}`;
+}
+
 function button(s: IChatEntrySession, label: string, action: string, arg?: string | number): ChatButton {
   // e:<session id>:<action>[:<arg>] — at most 55 bytes, under Telegram's 64.
   return { label, data: `e:${String(s._id)}:${action}${arg === undefined ? "" : `:${arg}`}` };
@@ -123,6 +139,12 @@ async function nextScreen(s: IChatEntrySession, ctx: ParseContext, showAllCatego
 
   if (s.status === "collecting") {
     const title = d.kind === "income" ? "💰 New income" : "💸 New expense";
+    if (s.duplicate) {
+      return {
+        text: `⚠️ Possible duplicate\n${title}\n${head}\n\n${duplicateLine(s, ctx)}\nAdd this one anyway?`,
+        buttons: [[button(s, "✅ Yes, add it", "dup", "yes"), button(s, "✖️ No", "dup", "no")]],
+      };
+    }
     const cancel = [button(s, "✖️ Cancel", "cancel")];
     if (d.amount === null) {
       return { text: `${title}\n${head}\n\nHow much was it? Type the amount, e.g. 45.50`, buttons: [cancel] };
@@ -134,7 +156,10 @@ async function nextScreen(s: IChatEntrySession, ctx: ParseContext, showAllCatego
   }
 
   if (s.status === "undone") return { text: `↩️ Undone, removed:\n${head}`, buttons: [] };
-  if (s.status === "cancelled") return { text: "✖️ Cancelled. Nothing was saved.", buttons: [] };
+  if (s.status === "cancelled") {
+    if (s.duplicate) return { text: `✖️ Not added, it was already there.\n${duplicateLine(s, ctx)}`, buttons: [] };
+    return { text: "✖️ Cancelled. Nothing was saved.", buttons: [] };
+  }
 
   // Saved: optional questions, then the final screen.
   const title = `✅ Saved ${d.kind}`;
@@ -258,12 +283,36 @@ function entryFields(d: IEntryDraft) {
   return { amount: d.amount, owner: d.owner, date: new Date(d.date), month: d.date.slice(0, 7), accountId: d.accountId };
 }
 
-/** Saves once the amount (and category / income type) is known. */
+/**
+ * Looks for an existing entry like this one, once per entry. A match is kept on
+ * the session, and the save waits for "add anyway?".
+ */
+async function checkDuplicate(s: IChatEntrySession): Promise<void> {
+  const d = s.draft;
+  if (s.duplicateChecked || d.amount === null) return;
+  s.duplicateChecked = true;
+  const [closest, ...rest] = await findDuplicates({ date: new Date(d.date), amount: d.amount, kinds: [d.kind] });
+  if (!closest) return;
+  s.duplicate = {
+    date: closest.date.toISOString().slice(0, 10),
+    owner: closest.owner,
+    categoryId: closest.categoryId,
+    subcategory: closest.subcategory,
+    incomeType: closest.incomeType,
+    notes: closest.notes,
+    others: rest.length,
+  };
+  log("chat_entry_duplicate_warned", { kind: d.kind, sessionId: String(s._id), matches: rest.length + 1 });
+}
+
+/** Saves once the amount (and category / income type) is known, and no duplicate warning is waiting. */
 async function saveIfReady(s: IChatEntrySession): Promise<void> {
   const d = s.draft;
   if (s.status !== "collecting" || d.amount === null) return;
   if (d.kind === "expense" && !d.categoryId) return;
   if (d.kind === "income" && !d.incomeType) return;
+  await checkDuplicate(s);
+  if (s.duplicate) return;
 
   const created =
     d.kind === "expense"
@@ -497,6 +546,21 @@ export async function handleEntryButton(channel: MessagingChannel, d: ButtonDeci
       await s.save();
       await show(channel, s, ctx);
       return channel.answerButton(event.callbackId, "Cancelled");
+    }
+    case "dup": {
+      if (!collecting || !s.duplicate || (arg !== "yes" && arg !== "no")) return stale();
+      if (arg === "yes") {
+        s.duplicate = null; // duplicateChecked stays true, so the save goes ahead.
+        log("chat_entry_duplicate_kept", { kind: s.draft.kind, sessionId: String(s._id) });
+        await channel.answerButton(event.callbackId);
+        return advance(channel, s, ctx);
+      }
+      s.status = "cancelled";
+      s.awaiting = null;
+      await s.save();
+      log("chat_entry_duplicate_dropped", { kind: s.draft.kind, sessionId: String(s._id) });
+      await show(channel, s, ctx);
+      return channel.answerButton(event.callbackId, "Not added");
     }
     case "more": {
       if (!collecting && editing !== "category") return stale();

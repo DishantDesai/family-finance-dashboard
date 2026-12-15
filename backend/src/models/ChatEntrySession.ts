@@ -16,8 +16,9 @@ import {
  * what it is asking, and which saved expense/income it belongs to (for Undo,
  * account and note buttons).
  *
- * Lifecycle: collecting (asking amount/category) → saved (optional questions,
- * Edit, Undo) → undone | cancelled. Kept for 7 days so Undo keeps working, then
+ * Lifecycle: collecting (asking amount/category, then "possible duplicate, add
+ * anyway?" if one matches) → saved (optional questions, Edit, Undo) → undone |
+ * cancelled. Kept for 7 days so Undo keeps working, then
  * deleted automatically.
  */
 
@@ -51,6 +52,21 @@ export interface IEntryDraft {
   notes: string;
 }
 
+/**
+ * An existing entry that looks like this one (FFD-53): same amount, date within
+ * ±3 days. A snapshot of the closest match, enough to show "Already added: …".
+ */
+export interface IDuplicateWarning {
+  date: string; // YYYY-MM-DD
+  owner: Owner;
+  categoryId: Types.ObjectId | null;
+  subcategory: string;
+  incomeType: IncomeType | null;
+  notes: string;
+  /** How many other entries matched, besides this one. */
+  others: number;
+}
+
 export interface IChatEntrySession extends Document {
   householdId: string;
   channel: ChatChannel;
@@ -63,6 +79,10 @@ export interface IChatEntrySession extends Document {
   awaitingUntil: Date | null;
   editing: EditField | null;
   draft: IEntryDraft;
+  /** True once the duplicate check ran, so it runs once per entry (not again after ✏️ Edit). */
+  duplicateChecked: boolean;
+  /** Set while asking "add anyway?", and kept after No for the cancelled message. */
+  duplicate: IDuplicateWarning | null;
   /** The saved Expense or Income, once saved. */
   entryId: Types.ObjectId | null;
   /** The bot message that shows this entry and its buttons. */
@@ -89,6 +109,19 @@ const DraftSchema = new Schema<IEntryDraft>(
   { _id: false },
 );
 
+const DuplicateWarningSchema = new Schema<IDuplicateWarning>(
+  {
+    date: { type: String, required: true },
+    owner: { type: String, enum: OWNERS, required: true },
+    categoryId: { type: Schema.Types.ObjectId, default: null },
+    subcategory: { type: String, default: "" },
+    incomeType: { type: String, enum: [...INCOME_TYPES, null], default: null },
+    notes: { type: String, default: "" },
+    others: { type: Number, default: 0 },
+  },
+  { _id: false },
+);
+
 const ChatEntrySessionSchema = new Schema<IChatEntrySession>(
   {
     householdId: { type: String, default: DEFAULT_HOUSEHOLD_ID },
@@ -101,6 +134,8 @@ const ChatEntrySessionSchema = new Schema<IChatEntrySession>(
     awaitingUntil: { type: Date, default: null },
     editing: { type: String, enum: [...EDIT_FIELDS, null], default: null },
     draft: { type: DraftSchema, required: true },
+    duplicateChecked: { type: Boolean, default: false },
+    duplicate: { type: DuplicateWarningSchema, default: null },
     entryId: { type: Schema.Types.ObjectId, default: null },
     promptMessageId: { type: String, default: null },
     expiresAt: {

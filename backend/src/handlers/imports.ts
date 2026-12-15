@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Types } from "mongoose";
 import { dbConnect } from "../utils/dbConnect";
 import { success, error, parseBody } from "../utils/response";
+import { findDuplicates } from "../utils/duplicates";
 import { OWNERS } from "../config/constants";
 import {
   ImportBatch,
@@ -62,31 +63,16 @@ function monthOf(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 
-// Overlapping statement cycles (e.g. a card whose cycle runs the 21st-to-21st) are the main
-// duplicate source: a transaction from July 25th entered manually off last month's statement
-// reappears verbatim on next month's statement covering July 21-Aug 21. Scoping to the account
-// (when known) is what makes amount+date matching safe to rely on — without it, a coincidental
-// same-amount charge on a *different* card within the window would also be flagged.
+// Same amount ±3 days, scoped to the account when known: see utils/duplicates.ts. An expense match
+// wins over an income one, as before.
 async function findPossibleDuplicate(
   date: Date,
   amount: number,
   accountId: Types.ObjectId | null,
 ): Promise<{ id: Types.ObjectId; type: "expense" | "income" } | null> {
-  const from = new Date(date);
-  from.setDate(from.getDate() - 3);
-  const to = new Date(date);
-  to.setDate(to.getDate() + 3);
-  const amountRounded = Math.round(amount * 100) / 100;
-  const filter: Record<string, unknown> = { date: { $gte: from, $lte: to }, amount: amountRounded };
-  if (accountId) filter.accountId = accountId;
-
-  const [exp, inc] = await Promise.all([
-    Expense.findOne(filter).select("_id").lean(),
-    Income.findOne(filter).select("_id").lean(),
-  ]);
-  if (exp) return { id: exp._id, type: "expense" };
-  if (inc) return { id: inc._id, type: "income" };
-  return null;
+  const matches = await findDuplicates({ date, amount, accountId, kinds: ["expense", "income"] });
+  const match = matches.find((m) => m.kind === "expense") ?? matches[0];
+  return match ? { id: match.id, type: match.kind } : null;
 }
 
 async function toStagedRows(
