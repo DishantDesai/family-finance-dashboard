@@ -90,7 +90,7 @@ export function SpendingTrendChart({ data, isLoading }: SpendingTrendChartProps)
             Spending trend (6 months)
           </h3>
           <p className="text-xs text-slate-500">
-            Per-category actual vs fixed limit
+            Per-category actual vs limit · yearly budgets show the running total for the year
           </p>
         </div>
 
@@ -119,6 +119,7 @@ export function SpendingTrendChart({ data, isLoading }: SpendingTrendChartProps)
               >
                 <span aria-hidden>{c.emoji}</span>
                 {c.name}
+                {c.period === "yearly" && <span className="opacity-70">· yearly</span>}
               </button>
             );
           })}

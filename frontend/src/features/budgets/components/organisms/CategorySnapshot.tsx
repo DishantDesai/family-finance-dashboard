@@ -8,7 +8,8 @@ import { Input } from "@/shared/atoms/Input/Input";
 import { EmptyState } from "@/shared/molecules/EmptyState/EmptyState";
 import { formatCAD } from "@/lib/helpers/currency";
 import { useBudgetMutation } from "../../hooks/useBudgets";
-import type { BudgetStatus } from "../../types/budget.types";
+import type { BudgetPeriod, BudgetStatus } from "../../types/budget.types";
+import { BudgetPeriodToggle } from "../molecules/BudgetPeriodToggle";
 
 interface UnbudgetedCategory {
   _id: string;
@@ -70,7 +71,8 @@ export function CategorySnapshot({
     );
   }
 
-  const isEmpty = budgetStatuses.length === 0 && unbudgetedCategories.length === 0;
+  const isEmpty =
+    budgetStatuses.length === 0 && unbudgetedCategories.length === 0;
   if (isEmpty) {
     return (
       <EmptyState
@@ -105,6 +107,9 @@ function BudgetedCard({ status }: { status: BudgetStatus }) {
   const { upsertMutation, deleteMutation } = useBudgetMutation();
   const [isEditing, setIsEditing] = useState(false);
   const [value, setValue] = useState(String(status.budgetAmount));
+  const [period, setPeriod] = useState<BudgetPeriod>(status.period);
+  const yearly = status.period === "yearly";
+  const year = status.month.slice(0, 4);
 
   const tone = utilTone(status.utilizationPct);
   const styles = toneStyles[tone];
@@ -121,6 +126,7 @@ function BudgetedCard({ status }: { status: BudgetStatus }) {
       await upsertMutation.mutateAsync({
         categoryId: status.categoryId._id,
         budgetAmount: amount,
+        period,
       });
       toast.success("Budget updated");
       setIsEditing(false);
@@ -164,8 +170,15 @@ function BudgetedCard({ status }: { status: BudgetStatus }) {
             <p className="truncate text-sm font-semibold text-slate-800">
               {status.categoryId.name}
             </p>
-            <p className={`text-[11px] font-medium ${styles.text}`}>
+            <p
+              className={`flex items-center gap-1.5 text-[11px] font-medium ${styles.text}`}
+            >
               {Math.round(status.utilizationPct)}% used
+              {yearly && (
+                <span className="rounded-full bg-indigo-50 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-indigo-600">
+                  Yearly
+                </span>
+              )}
             </p>
           </div>
         </div>
@@ -198,35 +211,48 @@ function BudgetedCard({ status }: { status: BudgetStatus }) {
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            className="flex items-center gap-2"
+            className="flex flex-col gap-2"
           >
-            <Input
-              type="number"
-              min="0"
-              step="1"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              className="flex-1"
-              placeholder="Limit (₹)"
+            <BudgetPeriodToggle
+              value={period}
+              onChange={setPeriod}
+              label={`Budget period for ${status.categoryId.name}`}
             />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleSave}
-              loading={upsertMutation.isPending}
-            >
-              <Check className="h-3.5 w-3.5 text-emerald-600" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setIsEditing(false);
-                setValue(String(status.budgetAmount));
-              }}
-            >
-              <X className="h-3.5 w-3.5 text-rose-500" />
-            </Button>
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                min="0"
+                step="1"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                className="flex-1"
+                placeholder={
+                  period === "yearly"
+                    ? "Limit per year ($)"
+                    : "Limit per month ($)"
+                }
+                aria-label={`${period === "yearly" ? "Yearly" : "Monthly"} limit for ${status.categoryId.name}`}
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleSave}
+                loading={upsertMutation.isPending}
+              >
+                <Check className="h-3.5 w-3.5 text-emerald-600" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setIsEditing(false);
+                  setValue(String(status.budgetAmount));
+                  setPeriod(status.period);
+                }}
+              >
+                <X className="h-3.5 w-3.5 text-rose-500" />
+              </Button>
+            </div>
           </motion.div>
         ) : (
           <motion.div
@@ -237,11 +263,14 @@ function BudgetedCard({ status }: { status: BudgetStatus }) {
           >
             <div>
               <p className="text-[10px] uppercase tracking-wider text-slate-400">
-                Spent / Limit
+                {yearly ? `Spent in ${year} / Limit` : "Spent / Limit"}
               </p>
               <p className="text-sm font-medium tabular-nums text-slate-700">
                 <span className={styles.text}>{formatCAD(status.actual)}</span>
-                <span className="text-slate-400"> / {formatCAD(status.budgetAmount)}</span>
+                <span className="text-slate-400">
+                  {" "}
+                  / {formatCAD(status.budgetAmount)}
+                </span>
               </p>
             </div>
             <div className="text-right">
@@ -250,9 +279,7 @@ function BudgetedCard({ status }: { status: BudgetStatus }) {
               </p>
               <p
                 className={`text-sm font-semibold tabular-nums ${
-                  remaining >= 0
-                    ? "text-slate-700"
-                    : "text-rose-600"
+                  remaining >= 0 ? "text-slate-700" : "text-rose-600"
                 }`}
               >
                 {formatCAD(Math.abs(remaining))}
@@ -262,12 +289,26 @@ function BudgetedCard({ status }: { status: BudgetStatus }) {
         )}
       </AnimatePresence>
 
+      {yearly && !isEditing && (
+        <p className="-mt-1 text-[11px] text-slate-500">
+          <span className="font-medium tabular-nums text-slate-700">
+            {formatCAD(status.monthActual)}
+          </span>{" "}
+          this month · the limit covers Jan–Dec {year}
+        </p>
+      )}
+
       {/* Animated progress bar */}
       <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
         <motion.div
           initial={{ width: 0 }}
           animate={{ width: `${widthPct}%` }}
-          transition={{ type: "spring", stiffness: 110, damping: 18, delay: 0.1 }}
+          transition={{
+            type: "spring",
+            stiffness: 110,
+            damping: 18,
+            delay: 0.1,
+          }}
           className={`h-full rounded-full bg-gradient-to-r ${styles.bar} ${styles.glow} shadow-md`}
           role="progressbar"
           aria-valuenow={Math.round(status.utilizationPct)}
@@ -285,6 +326,7 @@ function UnbudgetedCard({ category }: { category: UnbudgetedCategory }) {
   const { upsertMutation } = useBudgetMutation();
   const [isOpen, setIsOpen] = useState(false);
   const [value, setValue] = useState("");
+  const [period, setPeriod] = useState<BudgetPeriod>("monthly");
 
   const handleSave = async () => {
     const amount = parseFloat(value);
@@ -296,10 +338,14 @@ function UnbudgetedCard({ category }: { category: UnbudgetedCategory }) {
       await upsertMutation.mutateAsync({
         categoryId: category._id,
         budgetAmount: amount,
+        period,
       });
-      toast.success(`Budget set for ${category.name}`);
+      toast.success(
+        `${period === "yearly" ? "Yearly" : "Monthly"} budget set for ${category.name}`,
+      );
       setIsOpen(false);
       setValue("");
+      setPeriod("monthly");
     } catch {
       toast.error("Failed to set budget");
     }
@@ -322,27 +368,46 @@ function UnbudgetedCard({ category }: { category: UnbudgetedCategory }) {
         >
           {category.emoji}
         </span>
-        <p className="text-sm font-medium text-slate-700">
-          {category.name}
-        </p>
+        <p className="text-sm font-medium text-slate-700">{category.name}</p>
       </div>
       {isOpen ? (
-        <div className="flex items-center gap-2">
-          <Input
-            type="number"
-            min="0"
-            placeholder="Limit (₹)"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            className="flex-1"
-            autoFocus
+        <div className="flex flex-col gap-2">
+          <BudgetPeriodToggle
+            value={period}
+            onChange={setPeriod}
+            label={`Budget period for ${category.name}`}
           />
-          <Button size="sm" onClick={handleSave} loading={upsertMutation.isPending}>
-            Set
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => setIsOpen(false)}>
-            <X className="h-3.5 w-3.5" />
-          </Button>
+          <div className="flex items-center gap-2">
+            <Input
+              type="number"
+              min="0"
+              placeholder={
+                period === "yearly"
+                  ? "Limit per year ($)"
+                  : "Limit per month ($)"
+              }
+              aria-label={`${period === "yearly" ? "Yearly" : "Monthly"} limit for ${category.name}`}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              className="flex-1"
+              autoFocus
+            />
+            <Button
+              size="sm"
+              onClick={handleSave}
+              loading={upsertMutation.isPending}
+            >
+              Set
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsOpen(false)}
+              aria-label="Cancel"
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          </div>
         </div>
       ) : (
         <button
@@ -351,7 +416,7 @@ function UnbudgetedCard({ category }: { category: UnbudgetedCategory }) {
           className="inline-flex items-center gap-1.5 self-start rounded-md text-xs font-medium text-indigo-600 hover:text-indigo-700"
         >
           <PlusCircle className="h-3.5 w-3.5" />
-          Set permanent limit
+          Set a budget
         </button>
       )}
     </motion.article>

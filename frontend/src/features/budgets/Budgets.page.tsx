@@ -70,6 +70,16 @@ export function BudgetsPage() {
 
   const totalSpent = expenseStats?.grandTotal ?? 0;
 
+  // This month's spending in yearly-budget categories stays out of the monthly cap (FFD-54).
+  // Categories excluded from totals are already left out of totalSpent, so skip them here too.
+  const yearlySpent = useMemo(
+    () =>
+      budgetStatuses
+        .filter((b) => b.period === "yearly" && !b.categoryId.excludeFromTotals)
+        .reduce((s, b) => s + b.monthActual, 0),
+    [budgetStatuses]
+  );
+
   const unbudgetedCategories = useMemo(() => {
     const budgeted = new Set(budgetStatuses.map((b) => b.categoryId._id));
     return allCategories.filter((c) => !budgeted.has(c._id));
@@ -86,7 +96,7 @@ export function BudgetsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Budgets"
-        subtitle="Permanent limits, month-by-month reality"
+        subtitle="Monthly or yearly limits, measured against what you actually spend"
         showMonthPicker={false}
         actions={
           <MonthNavigator
@@ -102,6 +112,7 @@ export function BudgetsPage() {
         cap={cap}
         totalIncome={totalIncome}
         totalSpent={totalSpent}
+        yearlySpent={yearlySpent}
         isLoading={capLoading || statusLoading || incomeLoading || expStatsLoading}
         monthLabel={monthLabel(selectedMonth)}
       />

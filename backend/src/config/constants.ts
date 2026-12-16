@@ -15,6 +15,14 @@ export type ChatChannel = (typeof CHAT_CHANNELS)[number];
  */
 export const DEFAULT_HOUSEHOLD_ID = "home";
 
+/**
+ * How a category budget is measured (FFD-54). monthly: each month's spending vs the limit.
+ * yearly: the calendar year's spending so far (Jan → the month being viewed) vs the limit, for
+ * spending that is spread over months, like a trip.
+ */
+export const BUDGET_PERIODS = ["monthly", "yearly"] as const;
+export type BudgetPeriod = (typeof BUDGET_PERIODS)[number];
+
 export const INCOME_TYPES = ["salary", "bonus", "dividend", "other"] as const;
 export type IncomeType = (typeof INCOME_TYPES)[number];
 

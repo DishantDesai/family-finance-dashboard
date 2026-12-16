@@ -51,6 +51,8 @@ export interface ExpenseBreakdownItem {
   expenseType: ExpenseType;
   actual: number;
   budgeted: number;
+  /** yearly: `budgeted` is the yearly limit, and variance/overspent use the year so far (FFD-54). */
+  budgetPeriod: "monthly" | "yearly";
   variance: number;
   overspent: boolean;
 }
@@ -58,8 +60,10 @@ export interface ExpenseBreakdownItem {
 export interface OverspendingFlag {
   categoryName: string;
   emoji: string;
+  /** For a yearly budget, the year so far. */
   actual: number;
   budgeted: number;
+  budgetPeriod: "monthly" | "yearly";
   triggers: string[];
   severity: OverspendSeverity;
 }

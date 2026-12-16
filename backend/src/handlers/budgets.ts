@@ -1,5 +1,8 @@
 import { APIGatewayProxyEventV2 } from "aws-lambda";
 import { Types } from "mongoose";
+import { z } from "zod";
+import { BUDGET_PERIODS } from "../config/constants";
+import { periodOf, runningYearTotals, yearMonthsThrough } from "../utils/budgetPeriods";
 import { dbConnect } from "../utils/dbConnect";
 import { success, error, parseBody } from "../utils/response";
 import { Budget } from "../models/Budget";
@@ -34,11 +37,33 @@ function getLastNMonths(n: number, from?: string): string[] {
   return months;
 }
 
+/**
+ * The months to aggregate so a yearly budget's running total is right from the window's first
+ * month: January of that year through the window's end.
+ */
+function withYearStart(months: string[]): string[] {
+  return [...yearMonthsThrough(months[0]).slice(0, -1), ...months];
+}
+
+const objectId = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
+const amount = z.number().finite().min(0, "budgetAmount must be >= 0").max(100_000_000);
+const UpsertBudgetSchema = z.object({
+  categoryId: objectId,
+  budgetAmount: amount,
+  period: z.enum(BUDGET_PERIODS).optional(),
+});
+const UpdateBudgetSchema = z.object({
+  budgetAmount: amount.optional(),
+  period: z.enum(BUDGET_PERIODS).optional(),
+  isActive: z.boolean().optional(),
+});
+
 interface PopulatedCategory {
   _id: Types.ObjectId;
   name: string;
   emoji: string;
   color: string;
+  excludeFromTotals?: boolean;
 }
 
 // ─── CRUD: Category Budgets ─────────────────────────────────────────────────
@@ -61,18 +86,14 @@ export async function getAll(_event: APIGatewayProxyEventV2) {
 export async function upsert(event: APIGatewayProxyEventV2) {
   try {
     await dbConnect();
-    const body = parseBody<{ categoryId: string; budgetAmount: number }>(event);
-
-    if (!body.categoryId || typeof body.budgetAmount !== "number") {
-      return error("categoryId and budgetAmount are required", 400);
-    }
-    if (body.budgetAmount < 0) {
-      return error("budgetAmount must be >= 0", 400);
-    }
+    const parsed = UpsertBudgetSchema.safeParse(parseBody(event));
+    if (!parsed.success) return error(parsed.error.issues[0]?.message ?? "Invalid budget", 400);
+    const body = parsed.data;
 
     const budget = await Budget.findOneAndUpdate(
       { categoryId: body.categoryId },
-      { budgetAmount: body.budgetAmount, isActive: true },
+      // A budget saved without a period keeps the one it had (new ones default to monthly).
+      { budgetAmount: body.budgetAmount, isActive: true, ...(body.period && { period: body.period }) },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     )
       .populate<{ categoryId: PopulatedCategory }>(
@@ -91,14 +112,9 @@ export async function update(event: APIGatewayProxyEventV2) {
     await dbConnect();
     const id = event.pathParameters?.id;
     if (!id) return error("Budget id required", 400);
-    const body = parseBody<{ budgetAmount?: number; isActive?: boolean }>(event);
-
-    const updates: Record<string, unknown> = {};
-    if (typeof body.budgetAmount === "number") {
-      if (body.budgetAmount < 0) return error("budgetAmount must be >= 0", 400);
-      updates.budgetAmount = body.budgetAmount;
-    }
-    if (typeof body.isActive === "boolean") updates.isActive = body.isActive;
+    const parsed = UpdateBudgetSchema.safeParse(parseBody(event));
+    if (!parsed.success) return error(parsed.error.issues[0]?.message ?? "Invalid budget", 400);
+    const updates = parsed.data;
 
     const budget = await Budget.findByIdAndUpdate(id, updates, { new: true })
       .populate<{ categoryId: PopulatedCategory }>(
@@ -126,41 +142,58 @@ export async function remove(event: APIGatewayProxyEventV2) {
 }
 
 // ─── Status (budgets joined with actual spending for a given month) ─────────
+// Monthly budgets: that month's spending. Yearly budgets (FFD-54): spending from January of that
+// year through the month, plus `monthActual` (the month on its own) for the "this month" badge.
 
 export async function getStatus(event: APIGatewayProxyEventV2) {
   try {
     await dbConnect();
     const { month } = event.queryStringParameters || {};
-    if (!month) return error("month query param required", 400);
+    if (!month || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      return error("month query param required (YYYY-MM)", 400);
+    }
 
     const [budgets, actualTotals] = await Promise.all([
       Budget.find({ isActive: { $ne: false } })
         .populate<{ categoryId: PopulatedCategory }>(
           "categoryId",
-          "name emoji color"
+          "name emoji color excludeFromTotals"
         )
         .lean(),
-      Expense.aggregate<{ _id: Types.ObjectId; actual: number }>([
-        { $match: { month } },
-        { $group: { _id: "$categoryId", actual: { $sum: "$amount" } } },
+      Expense.aggregate<{ _id: { categoryId: Types.ObjectId; month: string }; actual: number }>([
+        { $match: { month: { $in: yearMonthsThrough(month) } } },
+        {
+          $group: {
+            _id: { categoryId: "$categoryId", month: "$month" },
+            actual: { $sum: "$amount" },
+          },
+        },
       ]),
     ]);
 
-    const actualMap = new Map(
-      actualTotals.map((a) => [a._id.toString(), a.actual])
-    );
+    const monthMap = new Map<string, number>();
+    const yearMap = new Map<string, number>();
+    for (const a of actualTotals) {
+      const cid = a._id.categoryId.toString();
+      yearMap.set(cid, (yearMap.get(cid) ?? 0) + a.actual);
+      if (a._id.month === month) monthMap.set(cid, a.actual);
+    }
 
     const status = budgets.map((b) => {
       const catId =
         b.categoryId && typeof b.categoryId === "object" && "_id" in b.categoryId
           ? (b.categoryId as PopulatedCategory)._id.toString()
           : String(b.categoryId);
-      const actual = actualMap.get(catId) ?? 0;
+      const period = periodOf(b);
+      const monthActual = monthMap.get(catId) ?? 0;
+      const actual = period === "yearly" ? yearMap.get(catId) ?? 0 : monthActual;
       const pct = b.budgetAmount > 0 ? (actual / b.budgetAmount) * 100 : 0;
       return {
         ...b,
+        period,
         month,
         actual,
+        monthActual,
         utilizationPct: pct,
         isOverBudget: pct >= 100,
         isNearBudget: pct >= 90 && pct < 100,
@@ -224,6 +257,7 @@ export async function getTrend(event: APIGatewayProxyEventV2) {
     );
     const monthsCount = Math.min(Math.max(1, monthsParam), 36);
     const months = getLastNMonths(monthsCount);
+    const aggMonths = withYearStart(months);
 
     const [budgets, agg] = await Promise.all([
       Budget.find({ isActive: { $ne: false } })
@@ -236,7 +270,7 @@ export async function getTrend(event: APIGatewayProxyEventV2) {
         _id: { categoryId: Types.ObjectId; month: string };
         actual: number;
       }>([
-        { $match: { month: { $in: months } } },
+        { $match: { month: { $in: aggMonths } } },
         {
           $group: {
             _id: { categoryId: "$categoryId", month: "$month" },
@@ -258,15 +292,19 @@ export async function getTrend(event: APIGatewayProxyEventV2) {
       const cat = b.categoryId as unknown as PopulatedCategory;
       const cid = cat._id.toString();
       const monthSeries = lookup.get(cid) ?? new Map<string, number>();
+      const period = periodOf(b);
+      // Yearly: the running total for the year (starts over each January).
+      const yearly = runningYearTotals(aggMonths, (m) => monthSeries.get(m) ?? 0).slice(-months.length);
       return {
         categoryId: cid,
         name: cat.name,
         emoji: cat.emoji,
         color: cat.color,
         limit: b.budgetAmount,
-        months: months.map((m) => ({
+        period,
+        months: months.map((m, i) => ({
           month: m,
-          actual: monthSeries.get(m) ?? 0,
+          actual: period === "yearly" ? yearly[i] : monthSeries.get(m) ?? 0,
         })),
       };
     });
@@ -288,6 +326,7 @@ export async function getOverspend(event: APIGatewayProxyEventV2) {
     );
     const monthsCount = Math.min(Math.max(1, monthsParam), 36);
     const months = getLastNMonths(monthsCount);
+    const aggMonths = withYearStart(months);
 
     const [budgets, allCategories, agg] = await Promise.all([
       Budget.find({ isActive: { $ne: false } }).lean(),
@@ -296,7 +335,7 @@ export async function getOverspend(event: APIGatewayProxyEventV2) {
         _id: { categoryId: Types.ObjectId; month: string };
         actual: number;
       }>([
-        { $match: { month: { $in: months } } },
+        { $match: { month: { $in: aggMonths } } },
         {
           $group: {
             _id: { categoryId: "$categoryId", month: "$month" },
@@ -309,10 +348,11 @@ export async function getOverspend(event: APIGatewayProxyEventV2) {
     const limitMap = new Map(
       budgets.map((b) => [b.categoryId.toString(), b.budgetAmount])
     );
+    const periodMap = new Map(budgets.map((b) => [b.categoryId.toString(), periodOf(b)]));
 
     // Only show categories that either have a budget OR have any spend in the window.
     const spendCategoryIds = new Set(
-      agg.map((a) => a._id.categoryId.toString())
+      agg.filter((a) => months.includes(a._id.month)).map((a) => a._id.categoryId.toString())
     );
     const visibleCategories = allCategories.filter(
       (c) =>
@@ -330,14 +370,18 @@ export async function getOverspend(event: APIGatewayProxyEventV2) {
       const cid = c._id.toString();
       const limit = limitMap.get(cid) ?? 0;
       const monthSeries = lookup.get(cid) ?? new Map<string, number>();
+      const period = periodMap.get(cid) ?? "monthly";
+      // Yearly: each cell is the year's running total, so it turns red once the year goes over.
+      const yearly = runningYearTotals(aggMonths, (m) => monthSeries.get(m) ?? 0).slice(-months.length);
       return {
         categoryId: cid,
         name: c.name,
         emoji: c.emoji,
         color: c.color,
         limit,
-        data: months.map((m) => {
-          const actual = monthSeries.get(m) ?? 0;
+        period,
+        data: months.map((m, i) => {
+          const actual = period === "yearly" ? yearly[i] : monthSeries.get(m) ?? 0;
           return {
             month: m,
             actual,

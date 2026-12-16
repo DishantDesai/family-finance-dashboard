@@ -122,13 +122,18 @@ export function OverspendHeatmap({ data, isLoading }: OverspendHeatmapProps) {
                     {c.emoji}
                   </span>
                   {c.name}
+                  {c.period === "yearly" && (
+                    <span className="ml-1 text-[10px] font-normal text-indigo-500">yearly</span>
+                  )}
                 </th>
                 {c.data.map((cell, colIdx) => {
                   const tone = cellTone(cell);
                   const monthLbl = monthShortLabel(cell.month);
                   const limitLabel =
                     cell.limit > 0
-                      ? `limit ${formatCAD(cell.limit)}`
+                      ? c.period === "yearly"
+                        ? `year so far, yearly limit ${formatCAD(cell.limit)}`
+                        : `limit ${formatCAD(cell.limit)}`
                       : "no limit set";
                   const tooltip = `${c.name} · ${monthLbl}\n${formatCAD(
                     cell.actual

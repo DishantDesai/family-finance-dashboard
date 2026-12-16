@@ -82,7 +82,7 @@ function buildInsights(
       tone: "negative",
       text:
         overPct > 0
-          ? `${worst.emoji} ${worst.categoryName} is ${overPct}% over budget (${worst.triggers.length} signal${worst.triggers.length > 1 ? "s" : ""} tripped).`
+          ? `${worst.emoji} ${worst.categoryName} is ${overPct}% over its ${worst.budgetPeriod === "yearly" ? "yearly " : ""}budget (${worst.triggers.length} signal${worst.triggers.length > 1 ? "s" : ""} tripped).`
           : `${worst.emoji} ${worst.categoryName} tripped ${worst.triggers.length} overspend signal${worst.triggers.length > 1 ? "s" : ""} this month.`,
     });
   }

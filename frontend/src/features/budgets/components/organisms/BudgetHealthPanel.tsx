@@ -8,6 +8,11 @@ interface BudgetHealthPanelProps {
   cap: MonthlyBudget | null | undefined;
   totalIncome: number;
   totalSpent: number;
+  /**
+   * This month's spending in yearly-budget categories (FFD-54). It doesn't count toward the
+   * monthly cap, but it is still spending, so savings include it.
+   */
+  yearlySpent: number;
   isLoading: boolean;
   monthLabel: string;
 }
@@ -22,13 +27,15 @@ export function BudgetHealthPanel({
   cap,
   totalIncome,
   totalSpent,
+  yearlySpent,
   isLoading,
   monthLabel,
 }: BudgetHealthPanelProps) {
+  const capSpent = Math.max(0, totalSpent - yearlySpent);
 
   const capAmount = cap?.totalBudget ?? 0;
   const utilizationPct =
-    capAmount > 0 ? Math.min(999, (totalSpent / capAmount) * 100) : 0;
+    capAmount > 0 ? Math.min(999, (capSpent / capAmount) * 100) : 0;
   const ringPct = Math.min(100, utilizationPct);
 
   const savings = totalIncome - totalSpent;
@@ -105,6 +112,11 @@ export function BudgetHealthPanel({
           <p className="text-xs text-slate-500">
             {monthLabel}
           </p>
+          {yearlySpent > 0 && (
+            <p className="max-w-[12rem] text-center text-[11px] text-slate-400">
+              Not counting {formatCAD(yearlySpent)} in yearly budgets
+            </p>
+          )}
         </div>
 
         {/* Stat chips */}
@@ -123,8 +135,8 @@ export function BudgetHealthPanel({
           />
           <StatChip
             icon={<Wallet className="h-4 w-4" />}
-            label="Actual Spent"
-            value={formatCAD(totalSpent)}
+            label={yearlySpent > 0 ? "Spent vs cap" : "Actual Spent"}
+            value={formatCAD(capSpent)}
             tone={
               utilizationPct >= 100
                 ? "rose"

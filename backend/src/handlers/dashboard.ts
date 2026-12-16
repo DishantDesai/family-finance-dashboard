@@ -11,6 +11,7 @@ import { PortfolioAccount } from "../models/PortfolioAccount";
 import { PortfolioEntry } from "../models/PortfolioEntry";
 import { Category } from "../models/Category";
 import "../models/PaymentAccount"; // Register schema for any populate()
+import { periodOf } from "../utils/budgetPeriods";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -98,6 +99,7 @@ export async function getSummary(event: APIGatewayProxyEventV2) {
       expenseByMonth,
       ytdIncomeAgg,
       ytdExpenseAgg,
+      ytdExpenseByCat,
     ] = await Promise.all([
       Category.find().lean(),
       Budget.find({ isActive: true }).lean(),
@@ -134,6 +136,11 @@ export async function getSummary(event: APIGatewayProxyEventV2) {
         { $match: { month: { $in: ytdMonths } } },
         { $group: { _id: null, total: { $sum: "$amount" } } },
       ]),
+      // Year-to-date per category, for yearly budgets (FFD-54).
+      Expense.aggregate<CategoryTotalRow>([
+        { $match: { month: { $in: ytdMonths } } },
+        { $group: { _id: "$categoryId", total: { $sum: "$amount" } } },
+      ]),
     ]);
 
     // --- Lookup maps ---------------------------------------------------------
@@ -148,9 +155,19 @@ export async function getSummary(event: APIGatewayProxyEventV2) {
         },
       ])
     );
+    // Monthly budgets compare one month's spending with the limit; yearly budgets (FFD-54, e.g. a
+    // trip) compare the year so far, and their spending stays out of the monthly cap.
     const budgetMap = new Map(
-      budgets.map((b) => [String(b.categoryId), b.budgetAmount])
+      budgets
+        .filter((b) => periodOf(b) === "monthly")
+        .map((b) => [String(b.categoryId), b.budgetAmount])
     );
+    const yearlyBudgetMap = new Map(
+      budgets
+        .filter((b) => periodOf(b) === "yearly")
+        .map((b) => [String(b.categoryId), b.budgetAmount])
+    );
+    const ytdCatMap = new Map(ytdExpenseByCat.map((r) => [String(r._id), r.total]));
 
     const incomeByMonthMap = new Map(incomeByMonth.map((r) => [r._id, r.total]));
     const expenseByMonthMap = new Map(
@@ -159,7 +176,15 @@ export async function getSummary(event: APIGatewayProxyEventV2) {
     const curCatMap = new Map(
       expenseCurrentByCat.map((r) => [String(r._id), r.total])
     );
-    void expensePrevByCat; // prev month per-category data available for future use
+    const prevCatMap = new Map(
+      expensePrevByCat.map((r) => [String(r._id), r.total])
+    );
+    /** A month's spending minus yearly-budget categories: what the monthly cap measures. */
+    const capSpending = (total: number, byCat: Map<string, number>) => {
+      let yearlySpend = 0;
+      for (const catId of yearlyBudgetMap.keys()) yearlySpend += byCat.get(catId) ?? 0;
+      return total - yearlySpend;
+    };
     const threeMoCatMap = new Map(
       expense3moByCat.map((r) => [String(r._id), r.total])
     );
@@ -235,7 +260,7 @@ export async function getSummary(event: APIGatewayProxyEventV2) {
     // Prefer the explicit household cap; fall back to category sum if cap is unset.
     const totalBudgeted = householdCap > 0 ? householdCap : categoryBudgetSum;
     const budgetAdherence =
-      totalBudgeted > 0 ? (totalExpenses / totalBudgeted) * 100 : 100;
+      totalBudgeted > 0 ? (capSpending(totalExpenses, curCatMap) / totalBudgeted) * 100 : 100;
 
     // --- Previous-month KPIs -------------------------------------------------
     const prevTotalIncome = incomeByMonthMap.get(prevMonth) ?? 0;
@@ -243,7 +268,7 @@ export async function getSummary(event: APIGatewayProxyEventV2) {
     const prevCashFlow = prevTotalIncome - prevTotalExpenses;
     const prevSavingsRate = savingsRateOf(prevTotalIncome, prevTotalExpenses);
     const prevBudgetAdherence =
-      totalBudgeted > 0 ? (prevTotalExpenses / totalBudgeted) * 100 : 100;
+      totalBudgeted > 0 ? (capSpending(prevTotalExpenses, prevCatMap) / totalBudgeted) * 100 : 100;
 
     // --- Three-month averages (current + 2 prior) ----------------------------
     const avg = (nums: number[]) =>
@@ -276,7 +301,10 @@ export async function getSummary(event: APIGatewayProxyEventV2) {
       .filter(([, actual]) => actual > 0)
       .map(([catId, actual]) => {
         const cat = categoryMap.get(catId);
-        const budgeted = budgetMap.get(catId) ?? 0;
+        const yearlyLimit = yearlyBudgetMap.get(catId);
+        const budgeted = yearlyLimit ?? budgetMap.get(catId) ?? 0;
+        // Yearly: judged on the year so far, not this month's share.
+        const measured = yearlyLimit !== undefined ? ytdCatMap.get(catId) ?? 0 : actual;
         return {
           categoryId: catId,
           categoryName: cat?.name ?? "Uncategorized",
@@ -285,8 +313,9 @@ export async function getSummary(event: APIGatewayProxyEventV2) {
           expenseType: cat?.expenseType ?? "need",
           actual,
           budgeted,
-          variance: actual - budgeted,
-          overspent: budgeted > 0 && actual > budgeted,
+          budgetPeriod: yearlyLimit !== undefined ? ("yearly" as const) : ("monthly" as const),
+          variance: measured - budgeted,
+          overspent: budgeted > 0 && measured > budgeted,
         };
       })
       .sort((a, b) => b.actual - a.actual);
@@ -297,11 +326,17 @@ export async function getSummary(event: APIGatewayProxyEventV2) {
       emoji: string;
       actual: number;
       budgeted: number;
+      budgetPeriod: "monthly" | "yearly";
       triggers: string[];
       severity: "flag" | "warning" | "alert";
     }>;
-    for (const [catId, budgeted] of budgetMap) {
-      const actual = curCatMap.get(catId) ?? 0;
+    const flagged: Array<[string, number, "monthly" | "yearly"]> = [
+      ...Array.from(budgetMap, ([catId, b]) => [catId, b, "monthly"] as [string, number, "monthly"]),
+      ...Array.from(yearlyBudgetMap, ([catId, b]) => [catId, b, "yearly"] as [string, number, "yearly"]),
+    ];
+    for (const [catId, budgeted, period] of flagged) {
+      // Yearly: the year so far against the yearly limit.
+      const actual = period === "yearly" ? ytdCatMap.get(catId) ?? 0 : curCatMap.get(catId) ?? 0;
       const cat = categoryMap.get(catId);
       const type = cat?.expenseType ?? "need";
       const triggers: string[] = [];
@@ -312,8 +347,9 @@ export async function getSummary(event: APIGatewayProxyEventV2) {
         (type === "need" && needsPct > 50)
       )
         triggers.push("50_30_20");
+      // Month-over-month trend means nothing for one-off yearly spending (a trip).
       const threeMoAvgForCat = (threeMoCatMap.get(catId) ?? 0) / 3;
-      if (threeMoAvgForCat > 0 && actual > 1.15 * threeMoAvgForCat)
+      if (period === "monthly" && threeMoAvgForCat > 0 && actual > 1.15 * threeMoAvgForCat)
         triggers.push("trend");
 
       if (triggers.length === 0) continue;
@@ -324,6 +360,7 @@ export async function getSummary(event: APIGatewayProxyEventV2) {
         emoji: cat?.emoji ?? "📦",
         actual,
         budgeted,
+        budgetPeriod: period,
         triggers,
         severity,
       });
