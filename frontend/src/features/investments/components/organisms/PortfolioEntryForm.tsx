@@ -7,6 +7,13 @@ import { Input } from "@/shared/atoms/Input/Input";
 import { Select } from "@/shared/atoms/Select/Select";
 import { formatCAD } from "@/lib/helpers/currency";
 import {
+  addDays,
+  firstRunDate,
+  formatScheduleDate,
+  localToday,
+  ordinal,
+} from "../../utils/recurringSchedule";
+import {
   usePortfolioEntryMutations,
   useRecurringConfigMutations,
   useRecurringConfigs,
@@ -63,33 +70,16 @@ function isRecurringType(t: EntryType): t is RecurringEntryType {
   return RECURRING_ALLOWED_TYPES.includes(t);
 }
 
-function computeNextRunDate(
-  freq: RecurringFrequency,
-  startDate: string,
-  dayOfMonth: number,
-  dayOfWeek: number
-): string {
-  const start = new Date(startDate);
-  if (Number.isNaN(start.getTime())) return startDate;
-
-  if (freq === "monthly") {
-    const next = new Date(start);
-    next.setMonth(next.getMonth() + 1);
-    next.setDate(Math.min(dayOfMonth, 28));
-    return next.toISOString().slice(0, 10);
-  }
-  if (freq === "weekly") {
-    const next = new Date(start);
-    const diff = (dayOfWeek - next.getDay() + 7) % 7 || 7;
-    next.setDate(next.getDate() + diff);
-    return next.toISOString().slice(0, 10);
-  }
-  // biweekly
-  const next = new Date(start);
-  const diff = (dayOfWeek - next.getDay() + 7) % 7;
-  next.setDate(next.getDate() + (diff < 14 ? diff + 14 : diff));
-  return next.toISOString().slice(0, 10);
+/** Day of month / weekday of a "YYYY-MM-DD" date, used to follow the chosen start date. */
+function dayParts(date: string): { dayOfMonth: number; dayOfWeek: number } | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  return {
+    dayOfMonth: Number(date.slice(8, 10)),
+    dayOfWeek: new Date(`${date}T00:00:00Z`).getUTCDay(),
+  };
 }
+
+const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export function PortfolioEntryForm({
   open,
@@ -107,17 +97,15 @@ export function PortfolioEntryForm({
   const [accountId, setAccountId] = useState<string>("");
   const [entryType, setEntryType] = useState<EntryType>("balance_snapshot");
   const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(localToday);
   const [notes, setNotes] = useState("");
 
   // Recurring fields
   const [recurringOn, setRecurringOn] = useState(false);
   const [frequency, setFrequency] = useState<RecurringFrequency>("monthly");
-  const [dayOfMonth, setDayOfMonth] = useState("1");
-  const [dayOfWeek, setDayOfWeek] = useState("1");
-  const [recurringStart, setRecurringStart] = useState(
-    new Date().toISOString().slice(0, 10)
-  );
+  const [dayOfMonth, setDayOfMonth] = useState(() => String(dayParts(localToday())?.dayOfMonth ?? 1));
+  const [dayOfWeek, setDayOfWeek] = useState(() => String(dayParts(localToday())?.dayOfWeek ?? 1));
+  const [recurringStart, setRecurringStart] = useState(localToday);
   const [recurringEnd, setRecurringEnd] = useState("");
 
   useEffect(() => {
@@ -125,12 +113,13 @@ export function PortfolioEntryForm({
     setAccountId(preselectedAccountId ?? accounts[0]?._id ?? "");
     setAmount("");
     setNotes("");
-    setDate(new Date().toISOString().slice(0, 10));
+    const today = localToday();
+    setDate(today);
     setRecurringOn(false);
     setFrequency("monthly");
-    setDayOfMonth("1");
-    setDayOfWeek("1");
-    setRecurringStart(new Date().toISOString().slice(0, 10));
+    setDayOfMonth(String(dayParts(today)?.dayOfMonth ?? 1));
+    setDayOfWeek(String(dayParts(today)?.dayOfWeek ?? 1));
+    setRecurringStart(today);
     setRecurringEnd("");
   }, [open, preselectedAccountId, accounts]);
 
@@ -176,11 +165,40 @@ export function PortfolioEntryForm({
 
   const showRecurringToggle = isRecurringType(entryType);
 
+  // The first auto-post: the first matching day on or after the start date. The entry posted
+  // now (dated `date`) already covers that day and anything before it, so the schedule starts
+  // the day after it at the earliest; otherwise the first payment would be posted twice.
+  const dom = Number(dayOfMonth);
+  const dayOfMonthValid = Number.isInteger(dom) && dom >= 1 && dom <= 31;
+  const firstRun = useMemo(() => {
+    const start = recurringStart || localToday();
+    const afterEntry = date ? addDays(date, 1) : start;
+    const from = start > afterEntry ? start : afterEntry;
+    if (frequency === "monthly" && !dayOfMonthValid) return null;
+    return firstRunDate(frequency, from, dom, Number(dayOfWeek));
+  }, [recurringStart, date, frequency, dom, dayOfMonthValid, dayOfWeek]);
+
   const recurringPreview = useMemo(() => {
-    if (!recurringOn || !amount) return "";
-    const startStr = recurringStart || new Date().toISOString().slice(0, 10);
-    return `Will auto-post ${formatCAD(Number(amount))} every ${frequency} starting ${startStr}`;
-  }, [recurringOn, amount, frequency, recurringStart]);
+    if (!recurringOn || !amount || !firstRun) return "";
+    const then =
+      frequency === "monthly"
+        ? `then every month on the ${ordinal(dom)}${dom > 28 ? " (the last day in shorter months)" : ""}`
+        : `then every ${frequency === "biweekly" ? "other " : ""}${WEEKDAY_NAMES[Number(dayOfWeek)]}`;
+    const coversStart =
+      recurringStart && recurringStart <= date
+        ? ` The entry you're posting now (${formatScheduleDate(date)}) counts as the first one.`
+        : "";
+    return `First auto-post: ${formatCAD(Number(amount))} on ${formatScheduleDate(firstRun)}, ${then}.${coversStart}`;
+  }, [recurringOn, amount, firstRun, frequency, dom, dayOfWeek, recurringStart, date]);
+
+  /** A new start date also sets the day it repeats on; either can still be changed after. */
+  const handleStartChange = (value: string) => {
+    setRecurringStart(value);
+    const parts = dayParts(value);
+    if (!parts) return;
+    setDayOfMonth(String(parts.dayOfMonth));
+    setDayOfWeek(String(parts.dayOfWeek));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -202,12 +220,10 @@ export function PortfolioEntryForm({
 
       // 2. Create recurring config if requested
       if (recurringOn && isRecurringType(entryType)) {
-        const nextRunDate = computeNextRunDate(
-          frequency,
-          recurringStart,
-          Number(dayOfMonth),
-          Number(dayOfWeek)
-        );
+        if (!firstRun) {
+          toast.error("Day of month must be between 1 and 31.");
+          return;
+        }
         await createRecurring.mutateAsync({
           accountId: activeAccount._id,
           entryType,
@@ -216,8 +232,9 @@ export function PortfolioEntryForm({
           dayOfMonth: frequency === "monthly" ? Number(dayOfMonth) : undefined,
           dayOfWeek:
             frequency !== "monthly" ? Number(dayOfWeek) : undefined,
-          startDate: nextRunDate,
+          startDate: firstRun,
           endDate: recurringEnd || undefined,
+          notes: notes.trim() || undefined,
         });
         toast.success("Entry posted and recurring schedule created.");
       } else {
@@ -382,10 +399,10 @@ export function PortfolioEntryForm({
 
                         {frequency === "monthly" ? (
                           <Input
-                            label="Day of month (1–28)"
+                            label="Day of month (1–31)"
                             type="number"
                             min={1}
-                            max={28}
+                            max={31}
                             value={dayOfMonth}
                             onChange={(e) => setDayOfMonth(e.target.value)}
                           />
@@ -403,7 +420,7 @@ export function PortfolioEntryForm({
                             label="Start date"
                             type="date"
                             value={recurringStart}
-                            onChange={(e) => setRecurringStart(e.target.value)}
+                            onChange={(e) => handleStartChange(e.target.value)}
                           />
                           <Input
                             label="End date (optional — blank = forever)"
@@ -437,9 +454,17 @@ export function PortfolioEntryForm({
                           <div>
                             <p className="font-semibold text-slate-800 tabular-nums">
                               {formatCAD(c.amount)} every {c.frequency}
+                              {c.frequency === "monthly" && c.dayOfMonth
+                                ? ` on the ${ordinal(c.dayOfMonth)}`
+                                : ""}
                             </p>
+                            {c.notes && (
+                              <p className="max-w-[16rem] truncate text-[11px] text-slate-600" title={c.notes}>
+                                📝 {c.notes}
+                              </p>
+                            )}
                             <p className="text-[11px] text-slate-500">
-                              Next: {c.nextRunDate.slice(0, 10)} ·{" "}
+                              Next: {formatScheduleDate(c.nextRunDate)} ·{" "}
                               <span
                                 className={
                                   c.isActive

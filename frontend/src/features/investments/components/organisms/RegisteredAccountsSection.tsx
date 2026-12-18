@@ -385,10 +385,15 @@ function RegisteredAccountCard({
                 className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700"
                 title={`${ENTRY_TYPE_LABELS[r.entryType]} · ${formatCAD(
                   r.amount
-                )} every ${r.frequency}`}
+                )} every ${r.frequency}${r.notes ? ` · ${r.notes}` : ""}`}
               >
                 <Repeat className="h-3 w-3" />
                 {formatCAD(r.amount)}/{r.frequency}
+                {r.notes && (
+                  <span className="max-w-[8rem] truncate font-normal text-violet-600">
+                    · {r.notes}
+                  </span>
+                )}
               </span>
             ))}
           </div>
